@@ -1,12 +1,12 @@
 # Vesper Relay · Kronox
 
-**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.6.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
+**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.7.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
 
-[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.6.0)
+[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.7.0)
 
 Choose **Play Kronox** and a difficulty to start the main expedition. Kenrae has linked his mind to a machine with three bodies. Cross the wetlands, track POL4 through the city, restart the foundry and face Isaak’s trials in five pyramids. Screen numbers identify locations on the map. The first route runs **1 → 129 → 130 → 2**.
 
-**Arcade campaign** opens the shorter three-region game from version 2. Its controls and checkpoints are separate. Both modes have an in-game manual. The interface starts in English. Select **RU** to change the menus, dialogue and instructions to Russian.
+**Arcade campaign** opens the three-region side-scrolling game. Its controls and checkpoints are separate. Both modes have an in-game manual. The interface starts in English. Select **RU** to change the menus, dialogue and instructions to Russian.
 
 ## Kronox controls
 
@@ -21,6 +21,22 @@ Play with a keyboard. Move with the arrows, use **E** or **Enter** at consoles, 
 Some moves need KYO cartridges. The manual tracks the modules you have. Stand under an **ALOG 11** as Cyborg and press **E** to restore power and write the expedition’s single save. The browser, offline HTML and Mac app store progress locally and may have different saves.
 
 In Arcade use A/D or the arrows to move, Space to jump, J to attack, Shift to dash and E for the scout. The form order there is Cyborg, Tank, Dino. See the Arcade manual for remapping.
+
+## Changes in 3.7
+
+**Arcade** has new routes in all three regions. Double back from the lookout to reach the first supply chest. Use the moving decks to reach the canopy and time the lasers in the citadel. Each of six chests repairs the machine and protects it for three seconds. Each pair adds one armor segment. There are ten moving platforms and eighteen timed hazards.
+
+Dino melts the ice with J. Tank opens striped steel doors. Send Cyberstyx through the green rings in order and over the hive gate. Strike incoming fire with the Cyborg’s axe to reflect it. A dash or flame staggers a shielded guard. All six end encounters use illustrated characters and machinery. Old checkpoints still work.
+
+**Kronox** restores attack cycles and transformations under fire, the split crossing on Zlorus, the two floors of the Sakaspa bridge, the presses and the original shaft sequence. On 033 shoot straight up as Tank, then switch to Cyborg on the plate and press G. At 065 fly behind Dino’s tail and turn toward the socket. The scout takes time to dock.
+
+**Afterlight** is a 160-second stereo score for Kronox. Its four movements change order with the region. The music recedes at consoles and falls silent for listening puzzles. Adjust it separately from Arcade music and effects. Both the single-file game and the Mac build include the recording.
+
+### Verification in 3.7
+
+The input replay in `tests/djabame.mjs` compares 11,495 consecutive simulation frames starting on 001 with 18,994 random calls, through the first five frames of 045. It checks the screen, pilot coordinates while present, form, hitbox availability, armor, score, random state and the ordered limits and results of each draw. It uses the same starting seed and key changes without resetting the simulation.
+
+The 596 frames around 065 and the 5,426 frames of the ten final signal runs are separate checks. The 130-room playthroughs on three difficulties test completion. The scripted room-entry fixtures bypass the shaft and have no active nests on 034–038. The continuous replay covers those nests. Full start-to-finish equivalence with DOS remains unverified.
 
 ## Changes in 3.6
 
@@ -122,6 +138,9 @@ node tests/wings.mjs
 node tests/blinzx.mjs
 node tests/rolo.mjs
 node tests/razor.mjs
+node tests/sluice.mjs
+node tests/tunnel.mjs
+node tests/last-run.mjs
 node tests/campaign.mjs
 ```
 

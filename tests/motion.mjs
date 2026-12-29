@@ -17,14 +17,22 @@ for(const length of [118,144])for(const scale of [.56,.73,.74,.92])for(const sid
   }
 }
 for(const x of [97,98]){
-  const g=new Game();g.enter(13,X(x));tap(g,'jump');run(g,130);
+  const g=new Game();g.enter(13,X(x));tap(g,'jump');run(g,145);
   assert.equal(g.p.hp,x===97?0:100);
   if(x===98){assert(Math.abs(g.p.x-X(226))<.01);assert(!g.p.air)}
 }
 for(const form of [1,2,3]){
   const g=new Game();g.enter(1,190);g.p.form=form;g.key('right',true);run(g,36);
-  assert(Math.abs(g.p.x-190-X(form===3?10:20))<.001);
-  assert(Math.abs(g.p.odometer-(g.p.x-190))<.001)
+  // 300 ms reaches frame 5. The first stride lands at 4, then at 6.
+  assert.equal(g.p.x,190+X(form===3?4:8));
+  assert.equal(g.p.odometer,g.p.x-190);
+  g.key('right',false);
+  run(g,60);
+  assert.equal(g.p.x,190+X(form===1?32:form===2?24:12));
+  assert.equal(g.p.odometer,g.p.x-190);
+  // A full press and release between animation ticks still queues a stride.
+  tap(g,'right');run(g,90);
+  assert.equal(g.p.x,190+X(form===1?64:form===2?48:24))
 }
 {
   const g=new Game();g.enter(61,500);g.p.x=g.room.x;tap(g,'use');
@@ -32,7 +40,7 @@ for(const form of [1,2,3]){
   g.select(2);g.select(3);g.select(4);
   assert.deepEqual([...g.run.systems],[true,false,false,true]);
   g.enter(1,190);g.key('right',true);run(g,60);
-  assert(Math.abs(g.p.x-190-X(20))<1e-6);
+  assert.equal(g.p.x,190+X(8));
   assert(Math.abs(g.age-.3)<1e-6)
 }
 {

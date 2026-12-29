@@ -38,7 +38,7 @@ for(const form of [1,2,3]){
  const g=load(29,form),p=g.p;g.run.seed=188;g.key('right',true);
  const z=p.y;run(g,4,.06);const x=p.x;
  run(g,3,.06);assert.equal(p.y,z-(form===1?13.2:0));run(g,3,.06);assert.equal(p.y,z);
- assert.equal(x===p.x,form===1);run(g,1,.06);assert(p.x>x)
+ assert.equal(x===p.x,form===1);run(g,2,.06);assert(p.x>x)
 }
 for(let shield of [false,true]){
  const g=load();if(shield){tap(g,'shield');run(g,48)}tap(g,'scout');assert(g.drone);

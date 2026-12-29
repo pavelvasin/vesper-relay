@@ -55,8 +55,9 @@ for(const facing of [-1,1])for(const full of [false,true])for(let form=1;form<=3
     const flip=[2,1,0,4,3,7,6,5];
     const key=dirs[(facing<0)!==full?flip[i]:i];
     const expect=commands[form-1][i];
-    const g=load(expect==='use'?6:15,expect==='use'?500:128,form,full);g.p.dir=facing;
+    const g=load(expect==='use'?6:58,expect==='use'?500:128,form,full);g.p.dir=facing;
     g.key('shift',true);tap(g,key);g.key('shift',false);
+    if(expect==='use')run(g,180);
     const result=g.drone?'scout':g.radarUntil?'radar':g.run.at===6?'use':g.p.form!==form?'change':g.lastAction;
     const needsGear=['axe','jupiter','cable','scout','shield','hypno','torpedo','radar'].includes(expect);
     assert.equal(result,!full&&needsGear?'':expect,[form,facing,full,key].join('/'))

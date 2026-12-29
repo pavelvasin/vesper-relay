@@ -40,6 +40,10 @@ assert.equal(new Set(route.map(r=>r[0])).size,130);
 function compare(){
   const game=new Game(1,null,188),calls=[];
   assert.equal(game.run.seed,37164);
+  // These fixture entries bypass the shaft. The recorded DOS actor log
+  // for 034–038 has only pilot draws. The active colonies are exercised
+  // separately by djabame.mjs starting from 001 and climbing through 033.
+  game.run.cleared.push(34,35,36,37,38);
   let room,frame;
   const draw=game.nextRandom.bind(game);
   game.nextRandom=limit=>{

@@ -71,7 +71,13 @@ const KPaint=(()=>{
       Terrain.strip(ctx,m<3?7:4,0,105,1000,173,.46,true);
       for(let i=0;i<9;i++)cog(64+i*109,108,6,sea)
     }
-    for(const [a,b,under,top] of r.ledges)Terrain.ledge(ctx,r,m,a,b,under,top);
+    for(const [a,b,under,top] of r.ledges){
+      Terrain.ledge(ctx,r,m,a,b,under,top);
+      if(id===24||id===25){
+        Terrain.strip(ctx,7,a,top-2,b,id*1000+a,.38);
+        for(let x=a+14;x<b;x+=166)Terrain.flare(ctx,x,top+4,30,sea,.86,5)
+      }
+    }
     for(const [a,b,y] of r.decks)Terrain.shelf(ctx,m,a,y,b,463,Math.floor(id*174.97));
     box(0,428,1000,28,grad(428,28,'#06141e00','#06141eba'))
   }
@@ -174,6 +180,61 @@ const KPaint=(()=>{
       badge(x,y-67,'↑',sea,36)
     }
     if(r.id===63)text(g.has(41)?'←':'→',926,354,36,sea);
+    if(r.id===44){
+      const x=KX(158),floor=KZ(3),lair=KX(216),z=KZ(38);
+      const open=g.rolls.breached;
+      Terrain.haze(ctx,lair,z,82,73,'#25072e',.87);
+      for(let i=0;i<5;i++){
+        const a=t*.62+i*1.2566;
+        Terrain.flare(ctx,lair+39*Math.sin(a),z+36*Math.cos(a),16,open?'#9556be':'#ff7030',.64,10)
+      }
+      local(lair,z,()=>{
+        ArcadeArt.paint('node',0,0,89,.5,ctx);
+        Terrain.haze(ctx,0,0,47,47,open?'#180a25':'#ff6935',open?.94:.58)
+      });
+      if(!open){
+        local(x,floor,()=>{
+          Terrain.haze(ctx,0,-78,58,98,'#240a2c',.85);
+          ArcadeArt.gate('bug',2,165,ctx);
+          Terrain.flare(ctx,0,-65,43,'#f79a19',.54+.27*Math.sin(6*t),13)
+        });
+        badge(x,floor-108,'X44',ivory,72)
+      }
+    }
+    if(r.id===32){
+      const x=KX(272),y=KZ(66),live=!g.rolls.airlockHits;
+      const n=Math.floor(g.age/.06);
+      const fire=n<47?47-n:(47-n%25)%25;
+      Terrain.haze(ctx,x,y,78,56,ink,.86);
+      prop('gate',x+38,y,123,88);
+      if(live){
+        local(x+16,y,()=>prop('bot',0,0,62,82),-Math.PI*.5);
+        prop('valve',x,y,66);
+        const col=fire<7?red:'#ffbc61';
+        Terrain.flare(ctx,x-3,y,fire<7?79:37,col,.91,10);
+        lamp(x,y,col,7);
+        if(g.p.x<x-110)badge(x,y-60,'X44',ivory)
+      }else{
+        prop('switch',x,y,55);lamp(x,y,sea,4)
+      }
+    }
+    for(const press of g.presses){
+      const {x,y}=press,base=KZ(20),hot=press.phase==='drop'||Math.abs(g.p.x-x)<132;
+      const hue=hot?'#ff512c':'#ffbd61';
+      Terrain.haze(ctx,x,base+8,68,12,ink,.96);
+      for(const side of [-1,1]){
+        const u=x+side*28;
+        rod(u,48,u,y-9,11,'#818d93');
+        rod(u,31,u,Math.max(48,y-70),17,'#3c505e');
+        if(hot)line([u,y,u,base],'#ff421c84',1.2);
+        Terrain.flare(ctx,u,base+3,22,hue,.67,3)
+      }
+      prop('gate',x,y-33,105,71);
+      prop('pad',x,84,143,57);
+      lamp(x,y-31,hue,5);
+      Terrain.flare(ctx,x,y-3,54,hue,hot?.91:.43,9);
+      if(hot)Terrain.haze(ctx,x,base,60,24,hue,.25+.13*Math.sin(t*17))
+    }
     for(let [i,h] of r.risks.entries()){
       let [type,u]=h,q=g.hazard(h),on=q<.43,warn=q>.75,c=on?'#ff5321':warn?'#ffaf44':sea;
       if(type==='press'){
@@ -198,7 +259,7 @@ const KPaint=(()=>{
     }
     const loot=r.drop||r.item;
     if(loot&&!r.droneId&&(!r.drop||g.dropX)&&!g.has(loot)){
-      const u=r.drop?g.dropX:x,floor=KGround(r,u);
+      const u=r.drop?g.dropX:x,floor=r.id===25?KZ(96):KGround(r,u);
       if(r.suspended)rod(x,110,x,212,4);
       Instruments.floating(ctx,loot,u,r.suspended?236:floor-48,t,62,'Z'+loot,r.suspended?null:floor)
     }
@@ -256,13 +317,14 @@ const KPaint=(()=>{
     const c=g.done(d)?sea:red;
     if(d==='seal'||d==='pressure'||d==='blind'&&!g.drone){
       const X=d==='seal'?KX(283):x,down=!g.done(d),width=d==='pressure'?KX(40):98;
-      const y=down?75:d==='pressure'?-52:-223;
-      for(let side of [-1,1])rod(X+side*width*.49,67,X+side*width*.49,403,11);
-      for(let i=0;i<4;i++){
+      const lower=d==='seal',y=lower?KZ(90)+6:down?75:d==='pressure'?-52:-223;
+      for(let side of [-1,1])rod(X+side*width*.49,lower?y:67,X+side*width*.49,403,11);
+      for(let i=0;i<(lower?(down?2:0):4);i++){
         prop('gate',X,y+41+i*82,width+7,89);
         lamp(X,y+41+i*82,c,4)
       }
-      if(d!=='blind')badge(X,down?158:97,d==='seal'?'X44':'AIR',down?ivory:sea)
+      if(lower){if(down)badge(X,y+82,'X44',ivory)}
+      else if(d!=='blind')badge(X,down?158:97,'AIR',down?ivory:sea)
     }
     if(['blind','stomach','cache'].includes(d)){
       const active=r.id===107?g.done('cap'):r.droneId?g.has(loot):g.done(d);
@@ -357,7 +419,13 @@ const KPaint=(()=>{
       if(locked)prop('gate',x,top+h*.46,w*.418,h*.58);
       const near=Math.abs(g.p.x-x)<114;
       const arrows=(r.up||lift?'↑ ':'')+(r.down||lift?'↓':'');
-      badge(x,top-15,(near?'E  ·  ':'')+(locked?'G':lift?String(g.run.floor).padStart(2,'0')+'  '+arrows:arrows),hue,lift?128:86);
+      if(d==='hatch'){
+        const aligned=Math.abs(g.p.x-KX(159))<=KX(16);
+        const cy=KZ(119);
+        prop('valve',KX(159),cy,54);
+        lamp(KX(159),cy,locked?aligned?'#ffe287':red:sea,6);
+        badge(x,top-16,locked?'3  ·  ⇧ ↑':'1  ·  G',hue,106)
+      }else badge(x,top-15,(near?'E  ·  ':'')+(lift?String(g.run.floor).padStart(2,'0')+'  '+arrows:arrows),hue,lift?128:86);
       if(lift){
         if(g.has(21)&&g.radarUntil>g.time&&!g.done('stomach')){
           box(711,160,210,99,ink);text('Z21   /   POL4',816,182,15,ivory);
@@ -421,12 +489,26 @@ const KPaint=(()=>{
     }
   }
   function player(p,mirror=false){
+    // Collisions use whole steps. Interpolate feet, shadow and gait with
+    // the same distance so the planted foot stays fixed on the ground.
+    if(p.step&&(!p.air||p.arc?.at!=null||p.swing?.rail)){
+      const {at,dx,dy,length}=p.step,f=clamp(1-(g.time-at)/length,0,1);
+      if(f>0)p={...p,x:p.x-f*dx,y:p.y-f*dy,
+        odometer:(p.odometer||0)-(p.step.ride?0:f*Math.abs(dx)),stride:p.step.ride?0:1}
+    }
     const a=p.attack>0?(mirror?p.action:g.lastAction):'';
     if(p.hook>0){
       const x=g.room.x,y=109+Math.pow(1-p.hook/.43,2)*118;
       rod(p.x+24*p.dir,p.y-156,x,y,4,'#8197ab');cog(x,y,12,sea)
     }
-    if(p.swing){
+    if(p.swing?.rail){
+      const a=p.swing,n=g.age/FRAME-a.at;
+      const y=KZ(a.rail),u=clamp(n/a.slack,0,1),x=a.anchor;
+      if(n<a.rise+6){
+        const tip=p.y-145+(y-p.y+145)*u;
+        rod(p.x+24*p.dir,p.y-145,x,tip,4,'#90adbc');cog(x,tip,9,sea)
+      }
+    }else if(p.swing){
       const x=(p.swing.from+p.swing.to)/2;
       rod(p.x+24*p.dir,p.y-156,x,109,3,'#8197ab');cog(x,111,9,sea)
     }
@@ -461,6 +543,31 @@ const KPaint=(()=>{
         ctx.save();ctx.globalAlpha=left;
         Armor.foe(ctx,e,KGround(g.room,e.x),g.time);
         ctx.restore()
+      }
+      return
+    }
+    if(name==='Zlorus'){
+      const {p,rolls:q,time:t}=g,water=KZ(14);
+      const left=g.room.id===20?KX(120):0,right=g.room.id===21?KX(175):1000;
+      let x=e.x+KX(e.dir===1?7:-12);
+      if(q.riding){
+        const s=p.step;
+        x=p.x-(s?.ride?s.dx*clamp(1-(t-s.at)/s.length,0,1):0)
+      }
+      ctx.save();ctx.beginPath();ctx.rect(left,0,right-left,water+3);ctx.clip();
+      if(!e.buried||e.windup){
+        const floor=(q.riding?KZ(29):KZ(28)+Math.sin(3*t)*3)+(e.buried?25:0)+149;
+        Armor.foe(ctx,{...e,x,buried:false},floor,t)
+      }
+      for(let i=0;i<4;i++){
+        const v=(t*1.22+i*.25)%1;
+        ctx.globalAlpha=.74*(1-v);
+        circle(x-40*e.dir*v,water,37+76*v,null,1+v*6,'#f6d9ac',1.1);
+        Terrain.flare(ctx,x-61*e.dir,water,38,'#ffcc80',.54,4)
+      }
+      ctx.restore();
+      if(!q.riding&&!e.buried&&g.room.id===20&&e.dir<0){
+        Terrain.flare(ctx,x,KZ(29),36,sea,.87,5)
       }
       return
     }
@@ -519,7 +626,10 @@ const KPaint=(()=>{
         if(phase<92)return
       }
       player({...e,y:g.p.y,oldForm:g.p.oldForm,morph:g.p.morph,walk:g.p.walk,stride:g.p.stride,odometer:g.p.odometer,move:-g.p.move},true)
-    }else Armor.foe(ctx,e,KGround(g.room,clamp(e.x,0,999)),g.time);
+    }else{
+      const gallery=name==='Carryl'&&g.room.id===43;
+      Armor.foe(ctx,e,gallery?KZ(84):KGround(g.room,clamp(e.x,0,999)),g.time)
+    }
     if(name==='Termitator'){
       if(e.pattern===4&&Math.abs(e.frame-e.impact)<2){
         line([KX(219),KZ(57),KX(157),KZ(57)],'#ff462e74',15);
@@ -590,7 +700,12 @@ const KPaint=(()=>{
     if(canvas.width!==w){canvas.width=w;canvas.height=Math.round(w*.5625)}
     let key=[g.room.id,w,Terrain.revision,$('forest').naturalWidth,$('coast').naturalWidth,$('tower').naturalWidth].join('-');
     if(cacheKey!==key){
-      cacheKey=key;scene=Terrain.make(g.room);cache=document.createElement('canvas');cache.width=w;cache.height=canvas.height;
+      cacheKey=key;scene=Terrain.make(g.room);
+      if([20,21].includes(g.room.id)){
+        const first=g.room.id===20;
+        scene.pools=[{x:first?KX(120):0,y:KZ(14),w:KX(first?200:175),h:55,deep:true}]
+      }
+      cache=document.createElement('canvas');cache.width=w;cache.height=canvas.height;
       ctx=cache.getContext('2d');ctx.scale(w/1000,w/1000);background()
     }
     ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(cache,0,0);ctx.scale(w/1000,w/1000);

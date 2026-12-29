@@ -63,7 +63,9 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
         guard smoke else{return}
         // No game save or preferences are written in the headless test.
         let js = """
-        const art=(await Promise.all([Terrain.ready,Armor.ready,Instruments.ready])).flat().every(Boolean);
+        const art=(await Promise.all([Terrain.ready,Armor.ready,Instruments.ready,ArcadeArt.ready])).flat().every(Boolean);
+        const duration=await sound.prepare();
+        if(Math.abs(duration-160)>.1)throw Error('Afterlight decode');
         const ready=art&&Terrain.revision===5&&$('coast').naturalWidth>0&&!!document.querySelector('.brand');
         kStart(1);
         const reachable=expedition.room.id===1&&$('expedition').width>=1100&&Object.keys(Atlas).length===130;
@@ -75,7 +77,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
             if(tick%60===0)KPaint.draw(fight)
         }
         if(!fight.run.cleared.includes(2)||fight.run.score!==20)throw Error('First burrow');
-        for(const room of [129,130,6,7,8,9,34,46,48,54,65,71,74,75,108,112,118,126,128]){
+        for(const room of [129,130,6,7,8,9,20,21,24,25,26,27,28,29,34,46,48,54,65,71,74,75,108,112,118,126,128]){
             expedition.enter(room,236);
             const seed=expedition.run.seed;
             KPaint.draw(expedition);
@@ -83,7 +85,13 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
         }
         exitToMenu();
         spawn(newState());state='play';redrawUI();step(1/120);drawWorld();
-        return [ready&&reachable,world.p.hp,canvas.width,devicePixelRatio,Terrain.revision].join(',')
+        for(const level of [1,2,0]){
+            spawn({...newState(),level});
+            for(const offset of [400,1570,2600,4470,6010,7490,8800,10000]){
+                world.cam=offset;drawWorld()
+            }
+        }
+        return [ready&&reachable,world.p.hp,canvas.width,devicePixelRatio,Terrain.revision,duration].join(',')
         """
         webView.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { result in
             switch result {

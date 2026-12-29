@@ -81,7 +81,7 @@ function redrawUI(){
     ${btn('arcade',l.arcade,'monitor','<span class="tag">'+(cont?T('SAVED','СОХР.'):'02')+'</span>')}
     ${btn('guide',l.guide,'book') }
     ${btn('prefs',l.prefs,'gear')}</nav></section>
-    <div class="foot"><i></i>${T('KRONOX   /   130 SCREENS','КРОНОКС   /   130 ЭКРАНОВ')} &nbsp; · &nbsp; V3.6</div>`:
+    <div class="foot"><i></i>${T('KRONOX   /   130 SCREENS','КРОНОКС   /   130 ЭКРАНОВ')} &nbsp; · &nbsp; V3.7</div>`:
     state==='intro'?chapter():state==='end'?finish():'');
   if(play){
     lastHud=lastHint=lastToast=lastRoute=null;lastForm=-1;
@@ -104,7 +104,7 @@ function how(){
     return (s.x>p.x?'→ ':'← ')+T('Face the guardian · Attack when the shield drops','Лицом к стражу · Атакуй, когда щит исчезнет');
   }
   if(g.boss?.beam>0)return k('jump')+'  '+T('Jump over the sweep!','Перепрыгни луч!');
-  if(g.drone)return T('Fly over the wall to the ring','Перелети стену и коснись кольца')+'  ·  '+k('jump')+' '+k('right')+'  ·  '+k('bug')+' '+T('recall','возврат');
+  if(g.drone)return T('Fly through the lit rings in order','Пролети по порядку через светящиеся кольца')+'  ·  '+k('jump')+' '+k('right')+'  ·  '+k('bug')+' '+T('recall','возврат');
   if(d<(gate?.type==='bug'?278:315)){
     if(gate.music&&d<155)return gate.playback===-1?T('Repeat · Form + ','Повтори · Форма + ')+k('attack')+' &nbsp; '+k('bug')+' '+T('Replay','Ещё раз'):T('Memorize the tones and numbers','Запомни звуки и цифры');
     if(gate.type==='code')return d>=155?T('Approach Isaak’s lock','Подойди к замку Исаака'):T('Match each number with a form, then tap ','Выбирай форму по номеру и каждый раз жми ')+k('attack');
@@ -112,6 +112,7 @@ function how(){
     return (coarse?'':key(String(f+1))+' ')+forms()[f]+'  ·  '+(gate.type==='bug'?k('bug')+' '+T('Launch Cyberstyx','Выпустить Киберстикса'):k('attack')+' '+(f===1?T('Blast the seal','Разбей заслон'):T('Melt the ice','Растопи лёд')));
   }
   if(!pref.help||g.won)return '';
+  if(g.units.some(u=>guarding(u)&&abs(u.x-p.x)<287&&u.dir*(p.x-u.x)>0))return T('Blue shield • breathe fire or dash through','Синий щит • бей огнём или рывком');
   if(g.boss)return T('Tank · Aim toward the core and hold ','Танк · Повернись к ядру и удерживай ')+k('attack');
   if(g.map.gaps.some(([x,z])=>p.x>x-180&&p.x<z&&z-x>220))return k('jump')+' '+T('Jump, then ','Прыжок, затем ')+k('dash')+' '+T('dash in midair','рывок в воздухе');
   if(!g.run.level){
@@ -134,11 +135,11 @@ function hud(){
     lastForm=p.form;put('actions',forms().map((f,i)=>`<button class="${p.form===i?'on':''}" data-go="f${i}" title="${f}" aria-label="${f}">${i+1} ${formIcon(i)}</button>`).join(''));
   }
   const enemyBoss=g.boss||g.sentinel;
-  const progress=Math.floor(100*(p.x/g.map.end)),route=progress+'-'+r.cores.length+'-'+enemyBoss?.hp;
+  const progress=Math.floor(100*(p.x/g.map.end)),route=progress+'-'+r.cores.length+'-'+r.secrets.length+'-'+enemyBoss?.hp;
   if(lastRoute!==route){
-    lastRoute=route;put('route',`<small><span>0${r.level+1} / ${sectors()[r.level]}</span><span>KYO ${r.cores.length}/6</span></small><div class="charge"><i style="width:${progress}%"></i></div>`);
+    lastRoute=route;put('route',`<small><span>0${r.level+1} / ${sectors()[r.level]}</span><span>KYO ${r.cores.length}/6 &nbsp; ✚ ${r.secrets.length}/6</span></small><div class="charge"><i style="width:${progress}%"></i></div>`);
     $('boss').hidden=!enemyBoss||!!g.won;
-    if(enemyBoss)put('boss',`${T({crab:'CRACOUZAK',moth:'POL4',echo:'II  /  DOUBLE',swarm:'III  /  TERMITATOR',ghost:'IV  /  GOSBY',boss:'V  /  AROD-7'},{crab:'КРАКУЗАК',moth:'ПОЛ4',echo:'II  /  ДВОЙНИК',swarm:'III  /  ТЕРМИТАТОР',ghost:'IV  /  ГОСБИ',boss:'V  /  АРОД-7'})[enemyBoss.kind]}<span>${Math.max(0,enemyBoss.hp)} / ${enemyBoss.max} HP</span><div class="charge"><i style="width:${Math.max(0,100*enemyBoss.hp/enemyBoss.max)}%"></i></div>`);
+    if(enemyBoss)put('boss',`${T({crab:'CRACOUZAK',moth:'POL4',echo:'II  /  DOUBLE',swarm:'III  /  TERMITATOR',ghost:'IV  /  GOSBY',boss:'V  /  AROD-7'},{crab:'КРАКУЗАК',moth:'ПОЛ4',echo:'II  /  ДВОЙНИК',swarm:'III  /  ТЕРМИТАТОР',ghost:'IV  /  ГОСБИ',boss:'V  /  АРОД-7'})[enemyBoss.kind]}<span>${Math.max(0,Math.ceil(enemyBoss.hp))} / ${enemyBoss.max} HP</span><div class="charge"><i style="width:${Math.max(0,100*enemyBoss.hp/enemyBoss.max)}%"></i></div>`);
   }
   let hint=how();if(lastHint!==hint){lastHint=hint;put('tip',hint);$('tip').hidden=!hint}
   const s=noticeTime>0?notice:'';if(s!==lastToast){lastToast=s;$('toast').textContent=s;$('toast').hidden=!s}
@@ -153,18 +154,18 @@ function guide(){
     <p>${T('Arrow keys also move and jump. Hold the left mouse button to attack. Combine a jump with a dash for long gaps. The orange bar shows dash readiness. Esc pauses the game.','Стрелки тоже управляют движением и прыжком. Удерживай левую кнопку мыши для атаки. Для длинного прыжка сделай рывок в воздухе. Оранжевая полоска показывает его готовность. Esc ставит игру на паузу.')}</p>${btn('keys',labels().keys,'keys','','subtle')}`;
   if(tab===1){
     const texts=T([
-      'Close combat. The arc of the energy axe intercepts enemy fire. Dash straight through a machine to damage it without taking a hit.',
-      'Long-range plasma cannon. Face the target and hold attack to track aerial threats. Break the amber steel seals marked 2.',
-      'Fastest form. Fire breath melts blue ice marked 3. Near a 007 lock, launch Cyberstyx and steer it up and over the barrier to the glowing ring. Press the same key to recall it.'
+      'Close combat. The energy axe reflects shots back at enemies. Dash straight through a machine to damage it without taking a hit.',
+      'Long-range plasma cannon. Face the target and hold attack to track aerial threats. Blast the striped steel doors. Shoot guards when their blue shield drops.',
+      'Fastest form. Fire breath melts glacial ice. At a green hive gate, launch Cyberstyx and fly through each lit ring in order. Climb over the gate to the last ring. Press the same key to recall it.'
     ],[
-      'Ближний бой. Взмах энергетического топора сбивает снаряды. Рывок сквозь противника наносит ему урон, а тебя защищает.',
-      'Дальнобойная плазменная пушка. Повернись к цели и удерживай атаку, чтобы навестись на воздушного врага. Разбивает стальные заслоны с цифрой 2.',
-      'Самая быстрая форма. Огненное дыхание плавит голубой лёд с цифрой 3. У замка 007 запусти Киберстикса. Перелети стену и коснись кольца. Повторное нажатие вернёт дрона.'
+      'Ближний бой. Взмах энергетического топора отражает снаряды. Рывок сквозь противника наносит ему урон, а тебя защищает.',
+      'Дальнобойная плазменная пушка. Повернись к цели и удерживай атаку, чтобы навестись на воздушного врага. Разбивает полосатые стальные двери. Стреляй, когда у стража гаснет синий щит.',
+      'Самая быстрая форма. Огненное дыхание плавит лёд. У зелёной стены с сотами выпусти Киберстикса и пролети через светящиеся кольца по порядку. Последнее кольцо за стеной. Повторное нажатие вернёт дрона.'
     ]);
     html=forms().map((s,i)=>`<div class="formrow">${formIcon(i)}<div><b>${i+1} &nbsp; ${s}</b>${texts[i]}</div></div>`).join('')+
     `<p>${T('At Isaak’s numbered locks, get close. Select each form in order and tap attack once per number.','У замка Исаака подойди вплотную. Выбирай формы по цифрам слева направо. После каждой цифры один раз нажми атаку.')}</p>`;
   }
-  if(tab===2)html=`<h2>${T('A signal from Kronox','Сигнал с Кронокса')}</h2><p>${T('Grand Master Isaak built a governing computer to protect the colonies. In pursuit of peace, AROD-7 turned them into prisons. Kenrae, leader of the resistance, links his mind to a shapeshifting combat machine. Their mission begins on the coast of Kronox. Find the relay, pass Isaak’s tests and silence the computer.','Великий мастер Исаак создал управляющий компьютер для защиты колоний. Во имя мира АРОД-7 превратил их в тюрьмы. Вождь сопротивления Кенрай соединил разум с боевой машиной, способной менять форму. На берегу Кронокса начинается их путь к ретранслятору. Пройди испытания Исаака и останови компьютер.')}</p><h2>ALOG &nbsp; / &nbsp; KYO</h2><p>${T('Move right. ALOG stations automatically save a checkpoint and repair all armor. Every two KYO cartridges add an armor segment. Cartridges 1, 3 and 5 speed up dash recovery, improve dash damage and add a second cannon shot. Collect all six for the final message. Green repair cells restore one segment.','Двигайся вправо. Станции ALOG автоматически сохраняют прогресс и восстанавливают броню. Каждые два картриджа KYO добавляют сегмент брони. Первый ускоряет перезарядку рывка, третий усиливает удар при рывке, пятый даёт двойной выстрел. Собери все шесть для последнего сообщения. Зелёные ячейки восстанавливают один сегмент.')}</p>`;
+  if(tab===2)html=`<h2>${T('A signal from Kronox','Сигнал с Кронокса')}</h2><p>${T('Grand Master Isaak built a governing computer to protect the colonies. In pursuit of peace, AROD-7 turned them into prisons. Kenrae, leader of the resistance, links his mind to a shapeshifting combat machine. Their mission begins on the coast of Kronox. Find the relay, pass Isaak’s tests and silence the computer.','Великий мастер Исаак создал управляющий компьютер для защиты колоний. Во имя мира АРОД-7 превратил их в тюрьмы. Вождь сопротивления Кенрай соединил разум с боевой машиной, способной менять форму. На берегу Кронокса начинается их путь к ретранслятору. Пройди испытания Исаака и останови компьютер.')}</p><h2>ALOG &nbsp; / &nbsp; KYO</h2><p>${T('Move right. ALOG stations automatically save a checkpoint and repair all armor. Every two KYO cartridges add an armor segment. Cartridges 1, 3 and 5 speed up dash recovery, improve dash damage and add a second cannon shot. Collect all six for the final message. A small repair kit restores one segment. Look for supply chests on high ledges. Each fully repairs you and grants three seconds of protection. Every pair adds another armor segment. Watch for warning lights at vents and laser traps.','Двигайся вправо. Станции ALOG автоматически сохраняют прогресс и восстанавливают броню. Каждые два картриджа KYO добавляют сегмент брони. Первый ускоряет перезарядку рывка, третий усиливает удар при рывке, пятый даёт двойной выстрел. Собери все шесть для последнего сообщения. Аптечки чинят один сегмент. Ищи на верхних уступах большие контейнеры. Каждый полностью чинит броню и даёт три секунды защиты. Каждая пара добавляет сегмент брони. Следи за сигнальными огнями у ловушек.')}</p>`;
   return `<div class="tabs">${nav}</div><div class="manual">${html}</div>`;
 }
 function options(){
@@ -172,7 +173,7 @@ function options(){
   const vol=(label,id)=>row(label,`<input type="range" aria-label="${label}" data-pref="${id}" value="${pref[id]}" min="0" max="100">`);
   const flip=k=>btn(k,pref[k]?T('On','Вкл.'):T('Off','Выкл.'));
   let s=row(T('Language','Язык'),langs())+row(T('Arcade difficulty','Сложность аркады'),`<select aria-label="${T('Difficulty','Сложность')}" data-pref="diff">${T(['Story','Standard','Veteran'],['Сюжет','Обычная','Ветеран']).map((n,i)=>'<option value="'+i+'" '+(i===pref.diff?'selected':'')+'>'+n+'</option>').join('')}</select>`);
-  return '<p></p>'+s+vol(T('Arcade music','Музыка аркады'),'music')+vol(T('Effects','Эффекты'),'effects')+
+  return '<p></p>'+s+vol(T('Kronox music','Музыка Кронокса'),'kMusic')+vol(T('Arcade music','Музыка аркады'),'music')+vol(T('Effects','Эффекты'),'effects')+
   row(T('Mute all','Выключить звук'),flip('mute'))+row(T('Reduce motion','Меньше движения'),flip('calm'))+
   row(T('Arcade hints','Подсказки аркады'),flip('help'))+row(T('Arcade controls','Управление аркадой'),btn('keys',T('Customize','Изменить'),'keys'));
 }
@@ -206,10 +207,10 @@ function drawPanel(){
   if(modal==='guide'&&tab===2)Instruments.showcase();
 }
 function exitToMenu(){
-  state='home';previousModal='';bind='';closeModal();redrawUI();
+  sound.leave();state='home';previousModal='';bind='';closeModal();redrawUI();
 }
 function action(a){
-  sound.start();sound.play('tap');
+  if(!modal||state!=='kronox'&&state!=='play'){sound.start();sound.play('tap')}
   if(a==='en'||a==='ru'||['mute','help','calm','reset'].includes(a)){
     if(a==='reset')pref.keys={...defaults};
     else if(a.length===2)pref.lang=a;

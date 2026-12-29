@@ -1,72 +1,378 @@
+// One uninterrupted run. Only control transitions and reference checksums
+// are stored here. Room entry, encounters and RNG run in the production game.
 import {createHash} from 'node:crypto';
-// Native controls and measured collision limits, no DOS assets or emulator.
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 const ctx=vm.createContext({structuredClone,T:en=>en,read:(_,fallback)=>fallback,storeLocal:()=>true,
   sound:{play(){},tone(){}},clamp:(n,a,b)=>Math.min(b,Math.max(a,n))});
 for(const file of ['route','kronox'])vm.runInContext(readFileSync(new URL('../'+file+'.js',import.meta.url),'utf8'),ctx);
-const [Game,X,rooms]=vm.runInContext('[Kronox,KX,Atlas]',ctx);
-// A measured opening fight. Only game controls are used after starting.
-const g=new Game(1,null,188);
-const draws=[],raw=g.nextRandom.bind(g);
-g.nextRandom=k=>{
-  const y=raw(k);
-  draws.push([g.room.id,k,y]);return y
+const [Game,X]=vm.runInContext('[Kronox,KX]',ctx);
+const hash=rows=>createHash('sha256').update(JSON.stringify(rows)).digest('hex');
+const checkpoints=new Map([
+  [69, [129,139, '3464f044d89e9eff9c8edd9056bdf967c00335109b226ff1a0ba151aa5117073']],
+  [393, [130,685, '7cfc210f6c02156b5c57b7810457e3372389f440a0bf04bc541c9ac29ff2de48']],
+  [492, [2,826, 'd66f347ff7de9b687e559a329d9efb0e01d25995d466a6cc5554ac4077e8ea05']],
+  [643, [3,1145, 'b41fda1dc857d189222be21627c1df2bc199776920b26fe097e6b7ecc8c55b33']],
+  [1091, [4,2075, 'ef976ee067d9edf3671046535ac22d8058584b51f0609aba32211304b00dd9a9']],
+  [1426, [5,2598, 'b8aff6a202e6fa2da07ede7fb948d1b373407367a21250f382e15d1bfca5cb57']],
+  [1871, [6,3306, 'db959d476d2b691190d6dbc83f540678e4f6295a0cbb5e261ec15b2dd9fa81ca']],
+  [2038, [7,3723, '989eb72db73fcc3d7a7106d52d023c5da841f6af18173aa9b44b31ba0cdddfeb']],
+  [2102, [8,3792, 'f3f41b01bfc6f63c5c2bed2d5fec9ab9f4c14b2b90b072712efb264a6408a345']],
+  [2265, [9,4124, '158bf901b36f2ff85df5c24776ff7bac3f076561df29cb86023205b14812e89a']],
+  [2522, [10,4644, '262665508f1accb5775ef212a8126eb75f5d2e6b6c33b2e3346a61372ea50230']],
+  [2619, [11,4771, '056fa1fd33f4b0b59f916ee5daadc0cf25d12ba5c276ed6c440925335248d687']],
+  [2683, [12,4895, 'eaec105dcb01371fa89420b5ce0591afc5c7cbabdb960a00b99130c41f0d854e']],
+  [2870, [13,5343, '4a5231730b5c947bfaa46722ccc63b445e7034ae5946793b1089a8b3111dae5a']],
+  [2934, [14,5583, '194603b874c0a6ed35ae9065e8d6c87d927000dd6c69b400ab43eea205dc253f']],
+  [2978, [15,5731, '3b2ebe8e909ff5503a502a62010c3b647a206e119d0c44eb130969c3af0c6f88']],
+  [3089, [16,6126, 'd8be49aa4d331f0416bf0920ed680507c9d522affe4eef32c3ea34a604231441']],
+  [3424, [17,6835, '796ffee9b7a93d6b86e730c6ba6a078f2e25979ee8fab9478c9db9bff46d8445']],
+  [4006, [18,8087, '0434338803bb8f8872158550f35425e79883d9730fd29b2873228c0e46fd19a0']],
+  [4216, [19,8532, '8e1f07510da21322189e6d696adb4f3317e343ec955d056826d9053b517f0681']],
+  [4385, [20,8949, '97f8859fc833c581e946d7f44f54bbeade57f3df994071ebeb00ac05f6e5041c']],
+  [4457, [21,9089, 'cf8ea9ecaefdaa991d8763043f37c5c84e44264482d8801bac75c16f5219ad68']],
+  [4523, [22,9185, '8ca62eb4f98150010d2d0644ac1c100395aa499e252d25ebd48d2e0ba620aa43']],
+  [4746, [23,9516, 'a4e25edddc4158dc60fd0814d1d5dfb9f38941862de9d24ac0d75528a9e24e34']],
+  [4973, [24,9856, 'cc4e92b3fe4f7a9ce7a4adc75a211acd95d13f0f701cd84918a1cc27b8e075ce']],
+  [5050, [25,9968, 'b896d4eb7b80b7eeca4c0b91e5484c248721412916ea6c68c053ca7fa10de3a0']],
+  [5290, [24,10095, 'cb69b7e7e718e7ecf904d5337eaa121baa4aa66e9ad53a1db3e0199a6dec2a8d']],
+  [5383, [25,10225, '2e0d93bc07b5d6e08045668b6bf6728512fd80e05888cb1945772b59bcbdc6a6']],
+  [5602, [26,10336, 'a63b9ea06ab45448af00362d01ddaf45f6183343429e314bb069c66fa25d8edd']],
+  [5682, [27,10385, '5cb27ce43302c974ad65c4b72ce22a4b229ec111b25e66a32f60c00b1be8221b']],
+  [5932, [28,10629, 'd036d618a020afa49be1540d2875dcabaa77284c5c7b7c8585758e64820ba3f4']],
+  [6510, [29,10750, '41d289accea0439ba4612b3b6d8a59c34fa3d29b71eec28d787b0dcf7a3f9948']],
+  [6588, [68,10780, '063b37a39be1d38f7ec4c2904d85d18a21e388038f38f7385fe87c8977bbdacc']],
+  [6626, [29,10797, '3f54638c4aff22e52e00ee17dc4552ad46919b1fc8dd41af715bd70f9281630f']],
+  [6795, [53,10845, '3a2d6b16f2838757ae52d4bf1f67407fdffc1631200cecabb1419693e87543ce']],
+  [6987, [29,10941, '311e478aaf810165a8278f16d45601b2052e72a81a1f3386b3b6c22ca3a0b641']],
+  [7100, [50,10980, 'b049f6b72817e6c5b4bd14da099a51a600182b078096a4cb7f95d24f73c4a694']],
+  [7285, [51,11270, '8cd656ebafbb7a2566ba5e20d95a456e7299eb78c3d9031957f156ee52f1322c']],
+  [7656, [52,11849, '277e16a5beda31aa5d0aecb6cbcf5bbbe3675ddcafe3278a25bbe38c34be444a']],
+  [7688, [51,11889, '2abd52661cdbfb6cd491fa3efe678e9313aebee9b0cd27e00e3069e5761411ad']],
+  [7774, [50,12010, '50762acddde60d2a81050ee8fe3cf0d393f57877757ce2a4ca5ad94dc751b6d1']],
+  [7860, [29,12132, '49190ed4b734f54d353377a94f9434e209ce7c69e7fd25390124c73dd88f2bef']],
+  [7946, [30,12167, '9937cdb0c6e24741db39bd57def6e0dfee00685c427741e75f268d74134c83b5']],
+  [7986, [31,12285, '8d8a4bb2eed4f93df1875a5a73524a683183955f9238072caea8a9bc6980bfe3']],
+  [8023, [32,12316, 'b5f55ddb65155b5eab9eb490e03640a5c00bad4eae38a957fa0b59199818ec49']],
+  [8190, [33,12402, 'c2b1bd5ba8f33db20b416146acd91b10251ceae721626fcd4b557d8fa9ee4d7d']],
+  [8357, [34,12487, '0760fe5082064fd333fdb3a6ec9effb626b87f146b9b79de0a7e77dba7477468']],
+  [8595, [35,12832, '01a1052f33d24128e80cbbb145cf7d159c913ba4bf7a0e5340bfcb838547c523']],
+  [9182, [36,15329, 'f3bef8760a1f05e603898b788eda1dbcc5d020722ae80c98a572c61e8b4cc815']],
+  [9317, [37,15441, '5217da59b86782bd6e425ef14540ae8a84225aff44ccbc65e5c09501b57a108d']],
+  [9504, [38,15607, '47ef4bc7777bcc92d2de5a7e90a4ddad644f98cc3968b7ac838dd3badbcbd687']],
+  [9943, [39,16419, '3e2d5bb9d18dcef61cc0f16209f180781f8b48154bd0ea89c91382b57accb299']],
+  [10178, [40,16637, '9c55412af08f00e8fd86e3843a0f5164c27896faa55a07570e022e423e52862c']],
+  [10635, [41,17190, 'ed13e063ed3dbbf8b2b98b2003ed2c7b5fa05962610973c5f7688d75ac53c13f']],
+  [10804, [42,17273, '560ed12f325d32f5da6ee7213e8ab1aa6560eec45ce196d2f4eddcf59d479a70']],
+  [11016, [43,17742, 'c84be435f590a8c954bc7f732d2f0d76cc669a4c72c4403d2fa9667102c14a5f']],
+  [11288, [44,18439, 'f4437a298bb4adf023165738e77827495a8ef6b99343393d218bb667fc175df8']],
+  [11492, [45,18993, 'f365a8e2d38ce1ee7bf67c77d413eaf696205a4b0913d57b6ee8ecf05f9d331b']],
+  [11497, [45,18994, '118c839e7d54cb81e2e9ae876b0a50e4038415ca1c3fe4facf9fdc897167ba9e']],
+]);
+const tape=new Map([
+  [3,['right']],
+  [70,['3']],
+  [80,[]],
+  [90,['right']],
+  [139,['shift','right']],
+  [279,['right']],
+  [394,['1']],
+  [402,[]],
+  [412,['right']],
+  [493,['2']],
+  [503,[]],
+  [513,['right']],
+  [545,['shift','right']],
+  [587,['right']],
+  [644,['shift','right']],
+  [999,['right']],
+  [1092,['3']],
+  [1102,['shift','ne']],
+  [1162,['right']],
+  [1208,['shift','ne']],
+  [1300,['right']],
+  [1427,['2']],
+  [1439,['shift','right']],
+  [1575,['3']],
+  [1593,['shift','ne']],
+  [1641,['2']],
+  [1658,['shift','right']],
+  [1779,['right']],
+  [1872,['1']],
+  [1887,['right']],
+  [1918,[]],
+  [1932,['shift','sw']],
+  [1944,[]],
+  [1979,['right']],
+  [2063,['shift','up']],
+  [2078,['right']],
+  [2103,['2']],
+  [2115,['right']],
+  [2135,['shift','up']],
+  [2148,['right']],
+  [2186,['3']],
+  [2202,['shift','up']],
+  [2224,['right']],
+  [2276,['shift','up']],
+  [2288,['2']],
+  [2303,['right']],
+  [2318,['shift','up']],
+  [2330,['3']],
+  [2344,['right']],
+  [2356,['shift','up']],
+  [2374,['right']],
+  [2426,['shift','up']],
+  [2440,['right']],
+  [2488,['shift','up']],
+  [2508,['right']],
+  [2523,['1']],
+  [2539,['right']],
+  [2625,['shift','up']],
+  [2635,['right']],
+  [2684,['1']],
+  [2696,['right']],
+  [2740,['shift','right']],
+  [2823,['right']],
+  [2895,['shift','up']],
+  [2907,['right']],
+  [2935,['shift','up']],
+  [2950,['right']],
+  [2959,['shift','up']],
+  [2971,['right']],
+  [2995,['shift','up']],
+  [3005,['shift','nw']],
+  [3050,['right']],
+  [3090,['2']],
+  [3103,['right']],
+  [3114,['2']],
+  [3130,['shift','right']],
+  [3168,['3']],
+  [3184,['shift','ne']],
+  [3274,['2']],
+  [3290,['shift','right']],
+  [3340,['right']],
+  [3451,['3']],
+  [3467,['shift','ne']],
+  [3500,['2']],
+  [3516,['shift','right']],
+  [3566,['2']],
+  [3582,['shift','right']],
+  [3620,['3']],
+  [3636,['shift','ne']],
+  [3777,['3']],
+  [3793,['shift','ne']],
+  [3844,['2']],
+  [3860,['shift','right']],
+  [3934,['right']],
+  [4007,['1']],
+  [4019,['shift','ne']],
+  [4039,['2']],
+  [4091,['shift','right']],
+  [4124,['right']],
+  [4217,['1']],
+  [4233,['right']],
+  [4269,[]],
+  [4283,['shift','sw']],
+  [4295,[]],
+  [4343,['right']],
+  [4407,['shift','up']],
+  [4419,['right']],
+  [4508,['shift','up']],
+  [4517,['right']],
+  [4524,['3']],
+  [4540,['right']],
+  [4596,['shift','right']],
+  [4642,['right']],
+  [4747,['1']],
+  [4763,['right']],
+  [4784,['shift','nw']],
+  [4808,['right']],
+  [4831,['3']],
+  [4846,['shift','right']],
+  [4875,['right']],
+  [4974,['1']],
+  [4990,['right']],
+  [5011,['shift','up']],
+  [5022,['right']],
+  [5051,['3']],
+  [5067,['shift','right']],
+  [5115,[]],
+  [5121,['1']],
+  [5136,['right']],
+  [5200,['left']],
+  [5337,['right']],
+  [5384,['3']],
+  [5401,['shift','se']],
+  [5436,['right']],
+  [5608,['1']],
+  [5620,['right']],
+  [5658,['shift','up']],
+  [5668,['right']],
+  [5691,['shift','se']],
+  [5847,['right']],
+  [5974,[]],
+  [5984,['shift','sw']],
+  [5996,[]],
+  [6028,['right']],
+  [6032,[]],
+  [6043,['right']],
+  [6047,[]],
+  [6058,['shift']],
+  [6062,[]],
+  [6073,['shift']],
+  [6077,[]],
+  [6225,['shift']],
+  [6229,[]],
+  [6240,['shift']],
+  [6244,[]],
+  [6392,['left']],
+  [6396,[]],
+  [6407,['shift']],
+  [6411,[]],
+  [6468,['left']],
+  [6528,[]],
+  [6539,['down']],
+  [6545,[]],
+  [6567,['left']],
+  [6600,['right']],
+  [6646,[]],
+  [6657,['up']],
+  [6663,[]],
+  [6685,['up']],
+  [6691,[]],
+  [6713,['up']],
+  [6719,[]],
+  [6741,['up']],
+  [6747,[]],
+  [6769,['left']],
+  [6839,[]],
+  [6852,['shift','se']],
+  [6866,[]],
+  [6931,['right']],
+  [7007,[]],
+  [7018,['down']],
+  [7024,[]],
+  [7046,['down']],
+  [7052,[]],
+  [7074,['left']],
+  [7106,['3']],
+  [7122,['shift','nw']],
+  [7134,['left']],
+  [7286,['shift','nw']],
+  [7405,['left']],
+  [7423,['shift','nw']],
+  [7458,['left']],
+  [7476,['shift','nw']],
+  [7511,['left']],
+  [7529,['shift','nw']],
+  [7564,['left']],
+  [7582,['shift','up']],
+  [7595,['1']],
+  [7610,['left']],
+  [7667,['right']],
+  [7880,[]],
+  [7891,['down']],
+  [7897,[]],
+  [7919,['left']],
+  [7964,['shift','up']],
+  [8024,['left']],
+  [8068,['3']],
+  [8082,['shift','sw']],
+  [8118,['left']],
+  [8261,['shift','up']],
+  [8278,['1']],
+  [8293,['shift','ne']],
+  [8317,[]],
+  [8445,['2']],
+  [8459,['shift','left']],
+  [8536,['left']],
+  [8608,['shift','left']],
+  [9105,['left']],
+  [9183,['3']],
+  [9197,['shift','left']],
+  [9221,['1']],
+  [9235,['left']],
+  [9330,['shift','left']],
+  [9379,['left']],
+  [9411,['shift','ne']],
+  [9432,['left']],
+  [9505,['3']],
+  [9520,[]],
+  [9532,['shift','left']],
+  [9797,['1']],
+  [9813,['left']],
+  [9869,['shift','ne']],
+  [9886,['left']],
+  [9944,['3']],
+  [9958,['shift','left']],
+  [10016,['left']],
+  [10179,['shift','left']],
+  [10482,['left']],
+  [10805,['shift','left']],
+  [10907,['2']],
+  [10923,['shift','left']],
+  [10933,['left']],
+  [11017,['1']],
+  [11033,['left']],
+  [11080,['right']],
+  [11086,['shift','nw']],
+  [11129,[]],
+  [11152,['2']],
+  [11166,['shift','right']],
+  [11244,['1']],
+  [11258,['left']],
+  [11264,['shift','up']],
+  [11276,['left']],
+  [11323,['3']],
+  [11337,['shift','sw']],
+  [11361,['left']],
+]);
+const g=new Game(1,null,188),p=g.p;
+const advance=j=>{
+  for(let i=0;g.time<j*.06-1e-8;i++){
+    assert.ok(i<20,'clock stopped at frame '+j);
+    g.update(1/120)
+  }
 };
-const tick=()=>g.update(1/120);
-while(g.age<.30-1e-8)tick();
-g.key('right',true);
-for(let i=0;i<600&&g.room.id===1;i++)tick();
-g.key('right',false);
-assert.equal(g.room.id,129);
-assert.equal(g.run.seed,62685);
-const enemy=g.foes[0],hits=[],hurt=[];
-assert.equal(enemy.type,'Djabame');assert.equal(enemy.hp,16);
-const random=g.nextRandom.bind(g);
-let calls=0;
-g.nextRandom=n=>{calls++;return random(n)};
-const seeds={4:29989,21:57453,69:8685,78:18604,112:7860,123:58340,146:46652,172:1916,209:17085,323:54693};
-for(let n=0;n<=323;n++){
-  if(n===5){g.key('3',true);g.key('3',false)}
-  if(n===21)g.key('right',true);
-  if(n===69)g.key('attack',true);
-  if(n===209)g.key('attack',false);
-  const hp=g.p.hp,life=enemy.hp;
-  for(let i=0;i<10&&g.room.id===129&&g.age<n*.06-1e-8;i++)tick();
-  if(hp!==g.p.hp)hurt.push(n);
-  if(life!==enemy.hp)hits.push(n);
-  if(n in seeds)assert.equal(g.run.seed,seeds[n],'RNG at frame '+n);
-  assert.equal(g.room.id,n<323?129:130,'room at frame '+n)
+// Both pilots start accepting controls after the initial three frames.
+advance(2);
+assert.equal(g.run.seed,37164);
+const rolls=[],samples=[],raw=g.nextRandom.bind(g),hits=[],hurt=[];
+g.nextRandom=k=>{
+  const y=raw(k);rolls.push([g.room.id,k,y]);return y
+};
+let held=[];
+for(let j=3;j<=11497;j++){
+  const next=tape.get(j);
+  if(next){
+    for(const k of held)if(!next.includes(k))g.key(k,false);
+    for(const k of next)if(!held.includes(k))g.key(k,true);
+    held=next
+  }
+  const enemy=g.room.id===129?g.foes[0]:null,life=enemy?.hp,hp=p.hp,start=rolls.length;
+  advance(j);
+  if(enemy&&life!==enemy.hp)hits.push(j-70);
+  if(enemy&&hp!==p.hp)hurt.push(j-70);
+  // During crossings the old game removes the pilot's hitbox and keeps
+  // stale off-screen coordinates. Measure coordinates only while in a room.
+  const q=g.rolls,off=q.shaft&&q.frame<=80||q.crossing||q.arriving&&q.frame<(q.airEntry?5:4);
+  const tangible=!off&&!(p.morph>0&&q.frame>=q.shift?.at);
+  const h=436-p.y-(g.room.id===7?38:0);
+  samples.push([g.room.id,off?null:p.x/X(1),off?null:Math.round(h/(h<0?.61:2.2)),
+    p.form,p.hp,g.run.score,g.run.seed,tangible,rolls.slice(start).map(([,limit,value])=>[limit,value])]);
+  if(checkpoints.has(j)){
+    const [room,count,digest]=checkpoints.get(j);
+    assert.equal(g.room.id,room,'room after frame '+j);
+    assert.equal(rolls.length,count,'draw count after frame '+j);
+    assert.equal(hash(samples),digest,'state or random call in frames '+(j-samples.length+1)+'–'+j);
+    samples.length=0
+  }
+  if(j===1871){assert.equal(p.hp,58);assert.equal(g.run.score,350);assert.ok(g.has(1))}
+  if(j===2683){assert(g.has(8));assert(g.has(2))}
+  if(j===643)assert.equal(hash(rolls),'2269b7c109904e3e955483c2b9e7c0315cfddffc1cf80438d01ca14288cd9d1f')
 }
 assert.deepEqual(hits,[78,84,90,96,102,108,114,120,126,137,143,149,155,160,166,172]);
-assert.deepEqual(hurt,[123,146]);assert.equal(g.p.hp,86);assert.equal(g.run.score,50);
-assert.equal(calls,546);
-console.log('Djabame • 16 hits, 2 counterattacks, 546 draws and transition to 130');
-
-// Continue through the axe pickup and the first Gromx in a single game.
-// Inputs are timed for the browser simulation. The DOS trace supplies
-// checkpoints and a digest, never inputs to the game's random generator.
-g.key('right',false);
-for(let n=0;n<=98;n++){
-  if(n===5){g.key('1',true);g.key('1',false)}
-  if(n===19)g.key('right',true);
-  for(let i=0;i<10&&g.room.id===130&&g.age<n*.06-1e-8;i++)tick();
-  assert.equal(g.room.id,n<98?130:2,'crossing the marsh at '+n)
-}
-assert.equal(g.run.seed,28100);assert.equal(g.run.score,150);
-assert.ok(g.has(1));g.key('right',false);
-for(let n=0;n<=150;n++){
-  if(n===5){g.key('2',true);g.key('2',false)}
-  if(n===21)g.key('right',true);
-  if(n===57)g.key('attack',true);
-  if(n===95){g.key('attack',false);g.key('right',false)}
-  if(n===107)g.key('right',true);
-  for(let i=0;i<10&&g.room.id===2&&g.age<n*.06-1e-8;i++)tick();
-  assert.equal(g.room.id,n<150?2:3,'Gromx at '+n)
-}
-assert.equal(g.run.seed,53973);assert.equal(g.p.hp,86);assert.equal(g.run.score,170);
-assert.equal(draws.length,1145);
-assert.equal(createHash('sha256').update(JSON.stringify(draws)).digest('hex'),
-  '2269b7c109904e3e955483c2b9e7c0315cfddffc1cf80438d01ca14288cd9d1f');
-console.log('Opening • 1 → 129 → 130 → 2 → 3, 1,145 matching draws without room or seed resets.');
+assert.deepEqual(hurt,[123,146]);
+assert.equal(samples.length,0);
+console.log('Kronox opening • 11495 consecutive frames, 18994 draws on identical input.');

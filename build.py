@@ -20,6 +20,9 @@ def build(output):
     # Resolve the artwork referenced by the scripts as well as the static images.
     for p in (ROOT/'assets').glob('*.png'):
         html=html.replace("assets/"+p.name,"data:image/png;base64,"+encode(p))
+    # The app and standalone HTML run without a network connection.
+    song=ROOT/'assets'/'afterlight.mp3'
+    html=html.replace("assets/"+song.name,"data:audio/mpeg;base64,"+encode(song))
     output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(html)
     print(f"{output} / {len(html):,} characters")
