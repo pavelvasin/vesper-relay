@@ -1,0 +1,2 @@
+The Classic player in classic.js bundles the engine and parts of the browser front end of [kznsq/metal-mutant-web](https://github.com/kznsq/metal-mutant-web) by falinc, retrieved 2026-12-29. The adapter adds pause, resume, volume, keyboard routing and local file mounting for Vesper Relay. The MIT license is included here and in the bundle. No game data or scans are included in the player.
+Integration adds a read-only callback in the text renderer to match selected messages to English and Russian subtitles. No game scripts are modified.

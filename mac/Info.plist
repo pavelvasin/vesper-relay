@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>games.vesperrelay.mac</string>
+<key>CFBundleName</key><string>Vesper Relay</string>
+<key>CFBundleDisplayName</key><string>Vesper Relay</string>
+<key>CFBundleExecutable</key><string>VesperRelay</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.0.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.action-games</string>
+<key>NSHumanReadableCopyright</key><string>Independent fan project. Metal Mutant © Silmarils. Classic engine © 2026 falinc (MIT).</string>
+</dict></plist>

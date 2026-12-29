@@ -1,0 +1,17 @@
+dist/
+*.app/
+*.html.bak
+Vesper Relay.html
+*.zip
+*.pdf
+*.IO
+*.io
+*.FIC
+*.fic
+*.EXE
+*.exe
+.DS_Store
+__pycache__/
+*.pyc
+personal/
+game/
