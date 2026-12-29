@@ -102,7 +102,7 @@ for(const [id,kind] of [[81,'cannon'],[79,'cannon'],[71,'torpedo'],[116,'jupiter
   tap(g,'attack');assert(!g.done('stomach'))
 }
 {
-  const g=load(112);g.interact();g.select(g.notes[0]);g.select((g.notes[1]+1)%7);
+  const g=load(112);g.interact();run(g,119);assert.equal(g.notes.length,5);g.select(g.notes[0]);g.select((g.notes[1]+1)%7);
   assert(!g.done('piano'));assert.match(g.menu.copy,/○○○○○/);
   for(const n of g.notes)g.select(n);assert(g.done('piano'))
 }

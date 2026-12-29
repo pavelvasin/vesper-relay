@@ -52,7 +52,7 @@ function armor(x,y,a,len,w,back=false){
 function actor(p){
   let motion=clamp(abs(p.vx)/290,0,1),phase=Math.sin(p.walk)*motion;
   c.save();c.translate(p.x,p.y);c.scale(p.dir,1);
-  if(p.grounded)disc('#00141bb0',0,2,47,6);
+  if(p.grounded)Terrain.flare(c,0,2,64,'#00141b',.92,9);
   if(p.dash)for(let i=0;i<11;i++)box(colors[p.form]+'a0',-45-i*8,-9-i*6,52+i*4,2);
   if(p.hp<maxHP()&&p.inv>0&&p.inv<1&&Math.sin(t*28)>.1&&!pref.calm)c.globalAlpha=.54;
   c.scale(.56,.56);
@@ -100,105 +100,65 @@ function enemy(u){
 }
 
 // Cache the static, faceted cliff geometry at the current backing resolution.
+let arcadeScene;
 function platform(start,y,len,level){
-  const id=start+'-'+y;
-  if(!sceneCache.has(id)){
-    const rock=y===ground;
-    const scale=clamp(unit,1,2),tile=document.createElement('canvas'),depth=rock?170:75;
-    tile.width=Math.ceil((len+90)*scale);tile.height=Math.ceil((depth+120)*scale);
-    c=tile.getContext('2d');c.scale(scale,scale);c.translate(45,120);
-    const rand=rng(start*3389+level),base=['#0a2028','#071d25','#100f22'][level],face=['#21414a','#14383f','#352539'][level],
-      rim=['#d79861','#60aca3','#ae675f'][level],grass=['#e16026','#32b9a3','#d7483b'][level];
-    if(rock){
-      for(let i=0;i<len/3;i++){
-        const x=rand()*len,h=6+rand()**3*46,a=rand()*14;
-        poly(rand()>.56?grass:face,x-3,2,x-a+11,-h*.72,x+12,-h,x+5,2);
-      }
-      for(let i=0;i<len/110;i++){
-        const x=rand()*len,h=rand()*52+23;
-        line(face,2,x,3,x-4,-h*.55,x+8,-h);
-        for(let k=0;k<9;k++){
-          const d=(k%2?1:-1),b=-h*k/10;
-          poly(k%3?face:grass,x,b,x+d*(rand()*25+11),b-22,x+4,b-7);
+  const rock=y===ground,step=740,scale=clamp(unit,1,2);
+  const material=rock?[2,0,6][level]:[7,7,6][level];
+  for(let x=start;x<start+len;x+=step){
+    const width=Math.min(step,start+len-x);
+    if(x+width<world.cam-8||x>world.cam+W+8)continue;
+    const id=[start,y,x,width].join('-');
+    if(!sceneCache.has(id)){
+      const tile=document.createElement('canvas');
+      tile.width=Math.ceil(width*scale);tile.height=Math.ceil((rock?283:142)*scale);
+      const surface=tile.getContext('2d');
+      surface.scale(tile.width/width,scale);surface.translate(-x,109-y);
+      const rand=rng(x*3371+level);
+      if(rock){
+        Terrain.shelf(surface,material,x,y,x+width,H+8,103+level*137);
+        if(level!==2)for(let j=x+58;j<x+width-53;j+=92+rand()*119){
+          const h=26+rand()**2*56;
+          Terrain.plant(surface,level===0?4:3,j,y+6,h*1.32,h,rand()>.5);
+          Terrain.plant(surface,rand()>.5?6:5,j-28,y+5,h*.74,h*.74);
+          if(rand()<.56)Terrain.plant(surface,7,j+18,y+16,h*1.3,h*.49,true)
         }
+      }else{
+        Terrain.strip(surface,material,x,y,x+width,24,.53);
+        for(const edge of [start+8,start+len-8])Terrain.flare(surface,edge,y+3,18,level===2?'#ff8c35':'#75ffe2',.94,6)
       }
-      box(base,0,0,len,depth);
-      for(let x=0;x<len;){
-        let w=Math.min(len-x,27+rand()*78),h=rand()*103+36,edge=rand()*.52*w;
-        poly(face,x,0,x+w,-1,x+w-edge,h*.72,x+3,h);
-        poly('#020d18a6',x+w*.6,0,x+w,5,x+w-edge,h*.86,x+w*.36,h,x+w*.61,h*.47);
-        poly('#77989133',x,0,x+w*.45,1,x+w*.38,h*.45,x+2,h*.73);
-        line('#030d1988',2,x+w,0,x+w-edge,h*.68,x+w*.3,h);
-        x+=w;
-      }
-      box(tint(31,112,'#03121d00','#03121de6'),0,31,len,depth-31);
-      for(let i=0;i<len/2;i++){
-        let x=rand()*len,h=rand()*68;
-        poly(rand()>.37?'#04172283':'#9eb2a62c',x,h,x+rand()*14,h-2,x-4,h+rand()*11);
-      }
-    }else{
-      poly(dark,0,1,len,1,len-14,20,len*.62,30,len*.48,44,18,28);
-      poly(face,5,7,len-7,8,len-25,17,30,23);line(rim,2,17,24,len-19,17);
-      for(let j=0;j<3;j++)box(cyan,len*.5-10+7*j,24,4,3);
-      glow(len*.5,29,22,cyan,.5);
+      if(sceneCache.size>12)sceneCache.delete(sceneCache.keys().next().value);
+      sceneCache.set(id,tile)
     }
-    box(dark,0,-3,len,11);
-    for(let x=0;x<len;){
-      const w=Math.min(len-x,25+rand()*65),dep=8+rand()*12;
-      poly(face,x,-3,x+w,-4,x+w-4,dep,x+8,dep-2);
-      poly(rim,x,-4,x+w-2,-4,x+w-8,0,x+rand()*w*.65,2);
-      line('#ffe7a7a1',1,x,-4,x+w-6,-4);x+=w;
-    }
-    for(let x of [0,len-28]){box('#111d25',x,-6,28,13);box(rock?orange:cyan,x+3,-4,22,3)}
-    sceneCache.set(id,{tile,scale});c=ctx;
+    const tile=sceneCache.get(id);
+    c.drawImage(tile,x-.17,y-109,width+.34,tile.height/scale)
   }
-  const {tile,scale}=sceneCache.get(id);c.drawImage(tile,start-45,y-120,tile.width/scale,tile.height/scale);
 }
 function atmosphere(g){
   const img=$(g.map.art),level=g.run.level;
   let scale=Math.max((W+200)/img.naturalWidth,720/img.naturalHeight);
   if(img.naturalWidth)c.drawImage(img,-(img.naturalWidth*scale-W)*g.cam/(g.map.end-W),Math.min(0,(720-img.naturalHeight*scale)*.46),img.naturalWidth*scale,img.naturalHeight*scale);
   box(tint(20,700,'#05111c4f','#081a2300','#05162766'),0,0,W,H);
-  const rand=rng(523+level);
-  const heights=Array.from({length:22},()=>505-rand()*94);
-  for(let k=0;k<20;k++){
-    let x=k*355-g.cam*.56,y=heights[k];
-    if(x< -350||x>W+140)continue;
-    c.save();c.globalAlpha=.73;c.translate(x,y);
-    const col=level===2?'#261933':'#0a343d';
-    poly(col,-93,355,-66,88,-43,75,-36,42,3,28,39,69,99,98,124,365);
-    if(k%3!==0){
-      poly(col,-22,60,-19,-64,0,-100,15,-85,23,68);
-      line('#091c25',5,-9,24,-7,-71);box('#ffbf7a',4,-73,3,20);
-      const endY=heights[k+1]-y+((k+1)%3===0?53:-41);
-      c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.moveTo(3,-51);c.quadraticCurveTo(162,149+endY*.5,355,endY);c.stroke();
-      c.beginPath();c.moveTo(3,-33);c.quadraticCurveTo(178,162+endY*.5,355,endY+11);c.stroke();
-    }
-    c.restore();
-  }
-  const mist=['#63dbd3','#55e2c4','#f6784d'][level];box(tint(485,240,mist+'00',mist+'8a',dark),0,485,W,240);
+  const f=pref.calm?0:t;
+  const mist=['#63dbd3','#55e2c4','#f6784d'][level];
   if(level===2){
-    for(let [i,px] of [4900,6280,7820,9210,10660].entries()){
+    for(const [i,px] of [4900,6280,7820,9210,10660].entries()){
       const x=(px-g.cam-W*.5)*.8+W*.5;
       if(x< -460||x>W+460)continue;
-      c.save();c.globalAlpha=.78;
-      poly('#211933',x-400,560,x,174,x+408,560);
-      poly('#583048',x,174,x+408,560,x+29,560);
-      for(let j=0;j<9;j++)line('#170f2785',6,x-j*16,188+j*16,x+16,214+j*34,x+j*16,188+j*16);
-      line('#f49158',3,x-385,547,x,174,x+402,554);
+      Terrain.prop(c,3,x,579,876,406,.94);
       glow(x,179,88,'#ff5c21',.7);disc('#161831',x,178,26);ring('#ffab55',x,178,26,2);
-      label(['I','II','III','IV','V'][i],x,178,20,'#ffdec3');c.restore();
+      label(['I','II','III','IV','V'][i],x,178,20,'#ffdec3')
+    }
+  }else{
+    for(let i=0;i<8;i++){
+      const x=i*1150+163-g.cam*.68;
+      if(x< -450||x>W+450)continue;
+      if(level===1||i%2===0)Terrain.prop(c,level,x,599,801,302+58*(i%3),.64,i%2===0);
+      if(level===1)Terrain.plant(c,i%3,x+269,-42,362,264+i*16,i%2>0,.92,.025*Math.sin(i+f))
     }
   }
-  if(level!==1)for(let i=0;i<13;i++){
-    let x=((i*27+360+t*21-g.cam*.17)%(W+420)+W+420)%(W+420)-230,y=176+Math.sin(i*335)*21+i*4;
-    const h=Math.sin(t*4+i)*5;line('#1125339a',1.45,x-7,y-h,x,y,x+7,y-h);
-  }
-  for(let i=0;i<85;i++){
-    const x=((rand()*12000-g.cam*.8-t*15)%(W+30)+W+30)%(W+30);
-    let y=rand()*680+Math.sin(t+i)*14;
-    disc(i%2?'#ffffd8b3':'#ffb96bbb',x,y,rand()*1.9);
-  }
+  box(tint(430,290,mist+'00',mist+'71',dark),0,430,W,290);
+  c.save();c.scale(W/1000,1.26);
+  Terrain.air(c,arcadeScene,f,g.cam*.38);c.restore()
 }
 function checkpoint(x,on,portal=false){
   c.save();c.translate(x,ground);
@@ -256,7 +216,13 @@ function gateDraw(a){
 }
 function drawWorld(){
   const g=world;
-  if(cacheLevel!==g.run.level){sceneCache.clear();cacheLevel=g.run.level}
+  const level=g.run.level;
+  if(cacheLevel!==level||arcadeScene.revision!==Terrain.revision){
+    sceneCache.clear();cacheLevel=level;
+    arcadeScene=Terrain.make(Atlas[[21,1,118][level]]);
+    arcadeScene.revision=Terrain.revision;
+    arcadeScene.pools=level===2?[]:g.map.gaps.map(([x,b])=>({x,y:ground+79,w:b-x,h:86,deep:true}))
+  }
   ctx.setTransform(1,0,0,1,0,0);box('#041218',0,0,canvas.width,canvas.height);
   ctx.setTransform(unit,0,0,unit,(canvas.width-W*unit)/2,(canvas.height-H*unit)/2);
   c.save();c.beginPath();c.rect(0,0,W,H);c.clip();
@@ -280,6 +246,16 @@ function drawWorld(){
     for(let y=ground-60;y<ground;y+=12)line(live?'#fff2be':'#ff5933',live?5:1,9700,y,11300,y);
   }
   if(!g.dead)actor(g.p);
+  Terrain.water(c,arcadeScene,pref.calm?0:t,canvas);
+  for(const {x,w,y} of arcadeScene.pools){
+    if(x+w<g.cam-72||x>g.cam+W+72)continue;
+    for(const dir of [-1,1]){
+      const edge=dir>0?x:x+w;
+      Terrain.plant(c,7,edge-dir*19,y+36,102,63,dir<0);
+      Terrain.plant(c,7,edge-dir*27,ground+14,71,39,dir>0);
+      Terrain.plant(c,5,edge-dir*43,ground+4,48,46,dir<0)
+    }
+  }
   if(g.drone){
     let {x,y}=g.drone;
     c.save();c.setLineDash([6,7]);line('#88fff8af',2,x,y,g.p.x,g.p.y-38);c.restore();

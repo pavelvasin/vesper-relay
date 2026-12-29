@@ -12,7 +12,7 @@ const ctx=vm.createContext({structuredClone,Math:math,T:en=>en,sound:{play(){},t
 for(const file of ['route','kronox'])vm.runInContext(readFileSync(new URL('../'+file+'.js',import.meta.url),'utf8'),ctx);
 const [Game,rooms,save]=vm.runInContext('[Kronox,Atlas,KSave]',ctx);
 const level=+(process.argv[2]||1);
-const g=new Game(level),p=g.p;
+const g=new Game(level,null,seed),p=g.p;
 const id=()=>g.room.id;
 const fail=msg=>{throw new Error([msg,id(),p.form,Math.round(p.x),Math.round(p.y),'hp',p.hp,g.foes[0]?.type,g.foes[0]?.hp,g.hint(),g.menu?.title].join(' '))};
 const step=()=>{g.update(1/120);if(!p.hp)fail('Died')};
@@ -54,7 +54,7 @@ function lift(floor,side=1){
 }
 function face(x){
   const k=p.x<x?'right':'left';
-  if((k==='right')!==(p.dir===1)){down(k);wait(.04);up(k)}
+  if((k==='right')!==(p.dir===1))press(k,()=>p.dir===(k==='right'?1:-1))
 }
 function fight(){
   while(g.foes.length||g.pack.length){
@@ -67,8 +67,9 @@ function fight(){
     if(['Skudar','Vopapiersvp'].includes(t)){n=1;weapon='jupiter'}
     if(['Cracouzak','Double','Termitator','AK48','Sauron7','Robodroop'].includes(t))weapon='torpedo';
     if(t==='AK48'){
-      form(2);until(()=>e.clock>.55);tap('shield');form(1);walk(249);
-      until(()=>e.reload>0);n=1;weapon='jupiter'
+      form(2);ready();tap('shield');until(()=>e.rounds===0);
+      walk(249);ready();tap('shield');
+      until(()=>e.reload>26&&!g.shots.length);form(1);n=1;weapon='jupiter'
     }
     if(t==='Zlorus'){form(2);walk(id()===20?483:233)}
     if(t==='Zombie'){
@@ -93,7 +94,7 @@ function fight(){
     }
     if(t==='Gosby'){n=1;weapon='jupiter';form(2);walk(500);tap('shield');form(1)}
     if(t==='Sauron7'){
-      form(2);walk(322);
+      form(2);walk(278);
       while(e.hp>0){
         form(2);ready();tap('shield');until(()=>e.open>=22,70);
         form(1);
@@ -102,7 +103,11 @@ function fight(){
       ready();continue
     }
     if(t==='Boozl'){form(2);ready();until(()=>e.clock>.23)}
-    if(t==='Termitator'){form(2);walk(500);form(3);weapon='diagonal'}
+    if(t==='Termitator'){
+      form(2);walk(500);ready();tap('shield');
+      until(()=>e.impact==null||e.frame>e.impact+2);
+      ready();form(3);weapon='diagonal'
+    }
     if(t==='Double'){
       form(1);walk(250);ready();tap('attack');until(()=>e.online);
       form(3);assert(g.has(41));down('shift');tap('se');up('shift');
@@ -208,7 +213,7 @@ function nests(){
       until(()=>t.hp===before-1);
     }
   };
-  assert.equal(g.foes.length,1);assert.equal(g.foes[0].type,'Buzzy');
+  until(()=>g.foes.length>0);assert.equal(g.foes.length,1);assert.equal(g.foes[0].type,'Buzzy');
   if(id()===8){
     assert.equal(g.targets[0].hp,2);
     target(0,239);
@@ -260,7 +265,7 @@ function room(){
   if([83,85,86,87,92,97,101,110].includes(id())&&(id()!==87||p.x<288)){form(1);ready();face(980);tap('up');ready()}
   if(id()===86){form(1);walk(490);tap('up');ready()}
   if(r.device==='piano'){
-    use();for(const n of g.notes)tap(String(n+1));assert(g.done('piano'))
+    form(1);use();until(()=>g.menu?.kind==='piano');for(const n of g.notes)tap(String(n+1));assert(g.done('piano'))
   }
   if(id()===108){
     form(3);walk(485);ready();tap('attack');ready();assert.equal(g.run.bulkhead,3);
@@ -304,8 +309,11 @@ for(const [shaft,dir,first,last] of [[88,'up',97,100],[87,'down',101,105],[87,'u
 assert.equal(g.run.pressure,138);
 reach(110);form(1);walk(178);tap('up');ready();use();assert.equal(id(),127);
 reach(128);assert.equal(g.mode.order.length,13);
-for(const key of g.mode.order){
+const signals=new Set();
+for(let i=0;i<13;i++){
   until(()=>!g.mode.pause);
+  const key=g.mode.order[i];
+  assert(!signals.has(key));signals.add(key);
   form(({axe:1,fork:1,jump:1,jupiter:1,cable:1,bite:2,scout:2,hypno:2,flame:2,cannon:3,torpedo:3,radar:3,shield:2})[key]);
   ready();
   if(key==='flame'){down('shift');tap('up');up('shift')}

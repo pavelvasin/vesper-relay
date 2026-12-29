@@ -35,8 +35,8 @@ for(let i=0;i<=4;i++){
  g.key('left',true);run(g,1);assert(!g.p.guard);run(g,1200);assert.equal(g.p.hp,0)
 }
 for(const form of [1,2,3]){
- const g=load(29,form),p=g.p;g.patrolRandom=()=>0;g.key('right',true);
- const z=p.y;run(g,2,.06);const x=p.x;
+ const g=load(29,form),p=g.p;g.run.seed=188;g.key('right',true);
+ const z=p.y;run(g,4,.06);const x=p.x;
  run(g,3,.06);assert.equal(p.y,z-(form===1?13.2:0));run(g,3,.06);assert.equal(p.y,z);
  assert.equal(x===p.x,form===1);run(g,1,.06);assert(p.x>x)
 }
@@ -49,13 +49,13 @@ for(const action of ['attack','3','right']){
 }
 let longest=0;
 for(let i=0;i<100;i++){
- const g=load();g.run.patrolSeed=i;g.pit=true;
+ const g=load();g.run.seed=i;g.pit=true;
  let j=0;while(j<2000&&!g.done('stomach'))byFrame(g,j++);
  longest=Math.max(longest,j);assert(g.done('stomach'));
 }
 console.log('pol checks passed, max frames to pit',longest)
 for(let i=0;i<12;i++){
- const g=load();g.run.patrolSeed=123*i;
+ const g=load();g.run.seed=123*i;
  tap(g,'shield');run(g,30);tap(g,'scout');
  const d=g.drone;assert(d);
  const press=(key,pred)=>{g.key(key,true);let n=0;while(!pred()&&n++<600)run(g,1);g.key(key,false);assert(pred())};

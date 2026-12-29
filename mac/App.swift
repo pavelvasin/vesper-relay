@@ -34,6 +34,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
         window.isReleasedWhenClosed=false
         window.center()
         let conf = WKWebViewConfiguration()
+        if smoke { conf.websiteDataStore = .nonPersistent() }
         conf.userContentController.add(self,name:"fullscreen")
         conf.mediaTypesRequiringUserActionForPlayback = []
         view = WKWebView(frame:frame,configuration:conf)
@@ -62,17 +63,29 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
         guard smoke else{return}
         // No game save or preferences are written in the headless test.
         let js = """
-        (()=>{const ready=$('coast').naturalWidth>0&&!!document.querySelector('.brand');
+        const art=(await Promise.all([Terrain.ready,Armor.ready])).flat().every(Boolean);
+        const ready=art&&Terrain.revision===5&&$('coast').naturalWidth>0&&!!document.querySelector('.brand');
         kStart(1);
         const reachable=expedition.room.id===1&&$('expedition').width>=1100&&Object.keys(Atlas).length===130;
+        for(const room of [7,9,34,71,75,118]){
+            expedition.enter(room,236);
+            const seed=expedition.run.seed;
+            KPaint.draw(expedition);
+            if(expedition.run.seed!==seed)throw Error('Drawing changed game state');
+        }
         exitToMenu();
         spawn(newState());state='play';redrawUI();step(1/120);drawWorld();
-        return [ready&&reachable,world.p.hp,canvas.width,devicePixelRatio].join(',')})()
+        return [ready&&reachable,world.p.hp,canvas.width,devicePixelRatio,Terrain.revision].join(',')
         """
-        webView.evaluateJavaScript(js){value,error in
-            if let problem=error {print(problem);exit(3)}
-            print(value ?? "missing response")
-            exit((value as? String)?.hasPrefix("true,8,")==true ? 0:4)
+        webView.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { result in
+            switch result {
+            case .failure(let error):
+                print(error)
+                exit(3)
+            case .success(let value):
+                print(value)
+                exit((value as? String)?.hasPrefix("true,8,")==true ? 0:4)
+            }
         }
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool {true}

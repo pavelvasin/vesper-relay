@@ -1,8 +1,8 @@
 # Vesper Relay · Kronox
 
-**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.3.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
+**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.4.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
 
-[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.3.0)
+[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.4.0)
 
 Choose **Play Kronox** and a difficulty to start the main expedition. Kenrae has linked his mind to a machine with three bodies. Cross the wetlands, track POL4 through the city, restart the foundry and face Isaak’s trials in five pyramids. Screen numbers identify locations on the map. The first route runs **1 → 129 → 130 → 2**.
 
@@ -22,6 +22,14 @@ Some moves need KYO cartridges. The manual tracks the modules you have. Stand un
 
 In Arcade use A/D or the arrows to move, Space to jump, J to attack, Shift to dash and E for the scout. The form order there is Cyborg, Tank, Dino. See the Arcade manual for remapping.
 
+## Changes in 3.4
+
+Moss, exposed roots and hanging vines frame the marshes. Pools reflect the landscape and passing machines. Footfalls stir ripples and nearby leaves. Crystal caves, city halls, foundries and pyramid interiors each have their own walls and walking surfaces. Arcade shares these materials.
+
+Kronox now uses a shared 16-bit random stream. ALOG saves its state. Nest order and the delay after a flame hit control Buzzy's return in 008 and 009. On 112, stop at the keys as Cyborg. AROD-7 draws the next command from the remaining signals after each response. Dino can also fire from the tail to answer the flame signal.
+
+DOS comparisons cover 99 isolated random event scenarios with nine bosses and POL4, all 140 delay values in both nest rooms and 20,692 first hit or miss trials across five arenas. The trials cover walking and turning in all three bodies and jumping as Cyborg. Health was replenished for long random event traces. The checks do not cover every later volley, transformation under fire or a continuous random stream from launch to ending.
+
 ## Changes in 3.3
 
 The three forms have painted armor and moving joints. Foot placement and track motion follow distance travelled. Kronox uses new creature artwork, with articulated claws, wings and weapons. Both modes and the English and Russian guides use the new machines.
@@ -29,8 +37,6 @@ The three forms have painted armor and moving joints. Foot placement and track m
 In 008 and 009, shoot the ceiling nests to open the exit. Two shots at the second nest from the left in 009 release Z8. Collect it before leaving the marsh. The hood in 107 is optional. Change bodies to remove it. Older ALOG saves past the nests recover the missing cartridge when loaded.
 
 The new patrol tracks the lift, chooses strides and fires in bursts. Raise Z6 before sending out the scout and stay put until POL4 crosses the open pit. Moving, attacking and transforming drop the shield. Spot controls the lights in 061 and 062. Temposo changes the game frame from 60 to 100 ms.
-
-We checked selected attack events in nine encounters against 96,000 frames with matching random draws. The first projectile impact or miss matched at 1,148 fixed Cyborg positions across five encounters. Moving targets, other forms, the full sequence of random draws and Buzzy respawn delays can differ.
 
 ## Changes in 3.2
 
@@ -66,6 +72,9 @@ The following Node 22+ tests play both modes using simulation inputs. The Kronox
 for level in 1 2 3; do node tests/kronox.mjs "$level" || exit 1; done
 node tests/fidelity.mjs
 node tests/patrol.mjs
+node tests/random.mjs
+node tests/swarm.mjs
+node tests/impact.mjs
 node tests/motion.mjs
 node tests/campaign.mjs
 ```

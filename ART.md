@@ -1,6 +1,12 @@
 # Art direction
 
-The four background paintings and four transparent character sheets were generated with the built-in OpenAI image generation tool. The foreground, effects, scarf, rigging, mechanical links, wordmark and Mac icon are drawn in code.
+The four background paintings, four character sheets and five environment sheets were generated with the built-in OpenAI image generation tool. The environment layout, effects, scarf, rigging, mechanical links, wordmark and Mac icon are drawn in code.
+
+## Walking surfaces and water
+
+The art in `banks.png` and `decks.png` is aligned to the walking surface of each strip. `terrain.js` clips the painted lip to the room profile. A separate layer from `strata.png` runs behind neighboring steps. The wet soil, mineral veins, foundry pipework and cold steel all use the same physical room boundaries. `landmarks.png` supplies the wreck, city gate, factory and pyramids.
+
+Each plant in `flora.png` pivots at its root or hanging point. Rock and crystal clusters stay fixed. A room-specific visual seed controls local growth and firefly paths. Water samples a narrow band above each pool after the characters have been painted. Reflected bands move independently, with small wavelets above them and spray triggered by actual travel and landings. The renderer never advances the combat generator. Reduced motion suppresses wind, floating leaves and impact spray.
 
 ## Character animation
 
