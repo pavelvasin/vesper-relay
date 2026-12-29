@@ -55,13 +55,20 @@ function fight(){
     if(['Cervax','Boozl'].includes(t)){weapon='hypno';n=2}
     if(['Skudar','Vopapiersvp'].includes(t)){n=1;weapon='jupiter'}
     if(['Cracouzak','Double','Termitator','AK48','Sauron7','Robodroop'].includes(t))weapon='torpedo';
-    if(t==='Hive'){form(1);walk(582)}
-    if(t==='Gosby'){n=1;weapon='jupiter';form(2);walk(450);tap('shield');form(1)}
+    if(t==='AK48'){
+      form(2);until(()=>e.clock>1.1);tap('shield');form(1);walk(224);
+      until(()=>e.clock>=2.32);n=1;weapon='jupiter'
+    }
+    if(t==='Zlorus'){form(2);walk(id()===20?483:233)}
+    if(t==='Blacky'){form(2);ready();until(()=>!p.recharge);tap('shield');walk(645);weapon='bite';n=2}
+    if(t==='XYL5'||t==='XYLO1'){form(1);walk(t==='XYL5'?354:239);weapon='diagonal'}
+    if(t==='Skudar'||t==='Vopapiersvp'){form(1);walk(e.x-320)}
+    if(t==='Gosby'){n=1;weapon='jupiter';form(2);walk(500);tap('shield');form(1)}
     if(t==='Double'){form(1);walk(389)}
     form(n);ready();face(e.x);
     if((n===3||weapon==='hypno')&&g.has(6)&&!['Termitator','Sauron7','Boozl'].includes(t)){
       until(()=>!p.recharge);
-      if(t==='Termitator'||t==='AK48'||t==='Sauron7')until(()=>e.clock>1.62);
+
       form(2);tap('shield');ready();form(n)
     }
     const time=g.time;
@@ -70,11 +77,12 @@ function fight(){
       if(t==='Double'&&p.form===e.form){
         form(1);while(e.form!==1&&g.foes.includes(e)){if(!p.lock)tap('jupiter');step()}form(3)
       }
-      if(!p.stun&&!p.lock){
+      if(!p.stun&&!p.lock&&!e.phased){
         face(e.x);
-        if(t==='Boozl'&&e.clock>=2.45&&!p.recharge)tap('shield');
-        else if((t==='Termitator'||t==='Sauron7')&&e.clock>1.75&&!p.recharge){form(2);tap('shield');form(3)}
-        else if(t==='Hive'){down('shift');tap('ne');up('shift')}
+        if(weapon==='diagonal'){down('shift');tap('ne');up('shift')}
+        else if(weapon==='bite')tap('attack');
+        else if(t==='Boozl'&&e.clock>=2.45&&!p.recharge)tap('shield');
+        else if((t==='Termitator'||t==='Sauron7')&&e.clock>(t==='Termitator'?1.75:1.21)&&!p.recharge){form(2);tap('shield');form(3)}
         else if(weapon==='flame'){down('shift');tap('up');up('shift')}
         else if(weapon==='torpedo'&&e.hp<=10&&t!=='Cracouzak')tap('attack');
         else tap(weapon)
@@ -92,7 +100,7 @@ function drone(){
   };
   for(const [x,y] of d.walls){steer('y',y);steer('x',x+(id()===71?-40:40))}
   steer('y',d.target[1]);steer('x',d.target[0]);tap('attack');
-  assert(g.done(g.room.device));
+  assert(g.room.droneId?g.has(g.room.item):g.done(g.room.device));
 }
 function transit(){
   const r=g.room;
@@ -102,12 +110,15 @@ function transit(){
       walk(h[1]-74);until(()=>g.hazard(h)>.44&&g.hazard(h)<.48);walk(h[1]+64)
     }
   }
+  if(r.sweep){form(1);down('right');while(id()===r.id&&p.x<980){if(!p.lock&&g.shots.some(s=>Math.abs(p.x-s.x)<185))tap('fork');step()}up('right')}
+  if(r.suspended){form(1);walk(222);tap('up');ready();assert(g.has(2))}
   if(!r.holes.length)return;
   form(1);ready();
   for(const [a,b] of r.holes){
-    if(r.platform){
+    if(id()===46&&a>500){use();assert.equal(save().at,46)}
+    if(r.platform&&!r.boots){
       walk(a-6);until(()=>g.ferry()<a+65);walk(a+53);
-      if(id()===46){until(()=>p.x>480);tap('use');assert.equal(save().at,46)}
+
       until(()=>g.ferry()>b-65);walk(b+55)
     }else if(r.device==='coil')use();
     else{walk(a-14);if(r.boots){down('up');wait(.8);up('up')}else tap(r.cable?'cable':'up')}
@@ -117,7 +128,9 @@ function transit(){
 function room(){
   const r=g.room;
   fight();ready();transit();
-  if(['turnstile','roller','boots','alog','pressure'].includes(r.device)){
+  if(r.ceiling)form(2);
+  if(r.device==='pressure'){assert(g.done('pressure'));form(3)}
+  if(r.device==='alog'){
     form(1);if(id()!==46)use();
     if(r.device==='alog'){
       assert.equal(save().at,id());
@@ -125,11 +138,12 @@ function room(){
       assert.equal(restored.run.level,level);assert.equal(restored.p.hp,100)
     }
   }
-  if(r.device==='seal'){form(3);tap('torpedo');until(()=>g.done('seal'))}
+  if(r.device==='seal'){walk(g.dropX);assert(g.has(3));form(3);ready();tap('torpedo');until(()=>g.done('seal'))}
   if(r.device==='wx'){form(1);for(let i=0;i<4;i++)use(i)}
-  if(['kafka','undo','isaak','diagram'].includes(r.device)){form(1);use(0)}
+  if(['kafka','undo','isaak'].includes(r.device)){form(1);use(0)}
   if(r.device==='words'){form(1);use(2)}
-  if(['pipe','blind'].includes(r.device)){walk(212);drone()}
+  if(r.device==='pair'){form(1);use(0);walk(r.pair[1]);tap('use');g.select(0);assert.equal(g.run.pressure,137)}
+  if(['pipe','blind','cache'].includes(r.device)){walk(212);drone()}
   if(r.device==='piano'){
     use();for(const n of g.notes)tap(String(n+1));assert(g.done('piano'))
   }
@@ -151,6 +165,7 @@ function reach(dest){for(let i=0;id()!==dest&&i<135;i++)room();assert.equal(id()
 function back(dest){
   form(1);
   while(id()!==dest){
+    if(g.room.sweep){const was=id();form(1);down('left');while(id()===was){if(!p.lock&&g.shots.some(s=>Math.abs(p.x-s.x)<185))tap('fork');step()}up('left');continue}
     for(const h of g.room.risks.slice().reverse()){
       if(h[0]==='beam')form(3);
       if(h[0]==='press'){walk(h[1]+74);until(()=>g.hazard(h)>.44&&g.hazard(h)<.48);walk(h[1]-64)}
@@ -158,24 +173,24 @@ function back(dest){
     cross(-1)
   }
 }
-reach(29);lift(2);form(1);use();back(29);lift(1);reach(52);form(1);use(0,0);use(1,0);use(2,0);back(29);lift(2);form(1);use();back(29);
+reach(29);lift(4);form(1);use();back(29);lift(2);reach(52);form(1);use(0,0);use(1,0);use(2,0);back(29);lift(4);form(1);use();back(29);
 lift(3);reach(67);form(1);use(2,1,0,1,0,0,0);assert(g.done('exam'));back(29);
-lift(4);reach(70);form(1);use(0);use(1);use(2,0);use(3,(8-g.run.spot)%5);
+lift(0);reach(70);form(1);use(0);use(1);use(2,0);use(3,(8-g.run.spot)%5);
 assert(g.done('trap'));back(29);
-lift(0);reach(33);form(1);use();ready();use();assert.equal(id(),34);
-reach(49);use();lift(2);reach(62);use();
-lift(4,-1);drone();cross();lift(4);reach(70);form(1);use(0);back(29);
+lift(1);reach(33);form(1);use();ready();use();assert.equal(id(),34);
+reach(49);use();lift(4);reach(62);use();
+lift(4,-1);drone();cross();lift(0);reach(70);form(1);use(0);back(29);
 lift(-1);reach(87);
-for(const [shaft,dir,first,last] of [[87,'up',92,96],[87,'down',101,105],[88,'up',97,100]]){
-  reach(shaft);walk(500);tap(dir);assert.equal(id(),first);
+for(const [shaft,dir,first,last] of [[88,'up',97,100],[87,'down',101,105],[87,'up',92,96]]){
+  if(id()>shaft)back(shaft);else reach(shaft);walk(g.room.x);tap(dir);assert.equal(id(),first);
   reach(last-1);form(1);
   for(let i=last-1;i<=last;i++){
-    if((1<<g.room.bit)&45)use(0);
+    if([96,100,104,105].includes(i))use(0);
     if(i<last)cross()
   }
-  back(first);walk(500);tap('down');assert.equal(id(),shaft)
+  back(first);walk(g.room.x);tap('down');assert.equal(id(),shaft)
 }
-assert.equal(g.run.pressure,45);
+assert.equal(g.run.pressure,138);
 reach(110);form(1);use();assert.equal(id(),127);
 reach(128);use();assert.equal(g.menu.title,'AROD-8');
 assert.equal(g.run.visits.length,130);

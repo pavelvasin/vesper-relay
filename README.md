@@ -1,8 +1,8 @@
 # Vesper Relay · Kronox
 
-**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.0.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
+**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.1.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
 
-[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.0.0)
+[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.1.0)
 
 Choose **Play Kronox** and a difficulty to start the main expedition. Kenrae has linked his mind to a machine with three bodies. Cross the wetlands, track POL4 through the city, restart the foundry and face Isaak’s trials in five pyramids. Screen numbers identify locations on the map. The first route runs **1 → 129 → 130 → 2**.
 
@@ -16,17 +16,23 @@ Play with a keyboard. Move with the arrows, use **E** or **Enter** at consoles, 
 | --- | --- |
 | 1 · Cyborg | ↑ jumps. Hold and release ↑ with space boots. P punches, F extends the fork, Space uses the axe after Z1, G grapples and J fires Jupiter. |
 | 2 · Dino | Space bites, Shift + ↑ breathes fire and B fires from the tail. S raises Globos, H activates Bio-Hypnotix and V deploys or recalls Cyberstyx. Use arrows to fly and Space to discharge. |
-| 3 · Tank | Space fires. Use Shift with an upper diagonal to aim above the horizon. R launches an X44. Collect the WX01 modules for the patrol radar and environmental protection. |
+| 3 · Tank | Space fires. Use Shift with an upper diagonal to aim above the horizon. R launches an X44. T scans the patrol with Z21. Collect the WX01 modules for the patrol radar and environmental protection. |
 
 Some moves need KYO cartridges. The manual tracks the modules you have. Stand under an **ALOG 11** as Cyborg and press **E** to restore power and write the expedition’s single save. The browser, offline HTML and Mac app store progress locally and may have different saves.
 
 In Arcade use A/D or the arrows to move, Space to jump, J to attack, Shift to dash and E for the scout. The form order there is Cyborg, Tank, Dino. See the Arcade manual for remapping.
 
+## Changes in 3.1
+
+The three machines share a new animated rig across both modes and the field manual. Directional attacks follow the machine’s facing. The expedition restores the suspended grapple, X44 drop, lift destinations, space boot pickup, hidden scout relays and the two main valves. A raised pressure gate only admits the Tank. The musical lock uses sound, with visual cues when muted.
+
+ALOG saves from 3.0 retain their station. The obsolete six-wheel setting resets to the eight-wheel starting state, or the open state for saves beyond the gate.
+
 ## What this edition covers
 
-Vesper Relay is an unofficial adaptation of *Metal Mutant* (Silmarils, 1991). The main game follows the original 130 screen IDs and connections. The 34 enemy types, 12 KYO modules, city assessment, patrol trap, six valves, scout ducts, musical lock, double, heart, ghost and end sequence run in a new JavaScript simulation. The [Herní snob retrospective](https://angryplayer.blogspot.com/2011/09/metal-mutant.html) helped cross-check the major encounters and abilities.
+Vesper Relay is an unofficial adaptation of *Metal Mutant* (Silmarils, 1991). The main game follows the original 130 screen IDs and connections. The 32 combat types, Polyglot, 12 KYO modules, city assessment, patrol trap, eight valves, scout ducts, musical lock, double, heart, ghost and end sequence run in a new JavaScript simulation. The [Herní snob retrospective](https://angryplayer.blogspot.com/2011/09/metal-mutant.html) helped cross-check the major encounters and abilities.
 
-Room geometry, enemies, puzzles and animation were reconstructed. Positions, timing, patrol and valve logic, text and some solutions can differ from the DOS edition. No original binaries, level files, emulator or manual scans are included. The original game and its characters belong to their respective owners.
+Room geometry, enemies, puzzles and animation were reconstructed. Positions, timing, patrol behavior, text and some solutions can differ from the DOS edition. No original binaries, level files, emulator or manual scans are included. The original game and its characters belong to their respective owners.
 
 ## Build and test
 
@@ -44,6 +50,7 @@ The following Node 22+ tests play both modes using simulation inputs. The Kronox
 
 ```sh
 for level in 1 2 3; do node tests/kronox.mjs "$level" || exit 1; done
+node tests/fidelity.mjs
 node tests/campaign.mjs
 ```
 
