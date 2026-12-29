@@ -1,8 +1,8 @@
 # Vesper Relay · Kronox
 
-**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.7.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
+**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.7.1)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
 
-[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.7.0)
+[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.7.1)
 
 Choose **Play Kronox** and a difficulty to start the main expedition. Kenrae has linked his mind to a machine with three bodies. Cross the wetlands, track POL4 through the city, restart the foundry and face Isaak’s trials in five pyramids. Screen numbers identify locations on the map. The first route runs **1 → 129 → 130 → 2**.
 
@@ -32,9 +32,11 @@ Dino melts the ice with J. Tank opens striped steel doors. Send Cyberstyx throug
 
 **Afterlight** is a 160-second stereo score for Kronox. Its four movements change order with the region. The music recedes at consoles and falls silent for listening puzzles. Adjust it separately from Arcade music and effects. Both the single-file game and the Mac build include the recording.
 
-### Verification in 3.7
+**3.7.1** restores the step timing and three jump landings on 045–046, the docking position at the high refuge and Chic’s interrupted axe fight on 047. The regression test checks the eight hits on Chic and the three counterattacks on the recorded route.
 
-The input replay in `tests/djabame.mjs` compares 11,495 consecutive simulation frames starting on 001 with 18,994 random calls, through the first five frames of 045. It checks the screen, pilot coordinates while present, form, hitbox availability, armor, score, random state and the ordered limits and results of each draw. It uses the same starting seed and key changes without resetting the simulation.
+### Verification in 3.7.1
+
+The input replay in `tests/djabame.mjs` compares 12,059 consecutive simulation frames starting on 001 with 19,408 random calls, through the approach to Kafka on 048. It checks the screen, pilot coordinates while present, form, hitbox availability, armor, score, random state and the ordered limits and results of each draw. It uses the same starting seed and key changes without resetting the simulation.
 
 The 596 frames around 065 and the 5,426 frames of the ten final signal runs are separate checks. The 130-room playthroughs on three difficulties test completion. The scripted room-entry fixtures bypass the shaft and have no active nests on 034–038. The continuous replay covers those nests. Full start-to-finish equivalence with DOS remains unverified.
 

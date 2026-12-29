@@ -166,7 +166,7 @@ const Atlas=(()=>{
   scene(43,'Pressure tunnel','Тесный проход',{zone:'cave'});
   scene(44,'The climb','Подъём',{zone:'cave'});
   scene(45,'Sky bridge','Небесный мост',{});
-  scene(46,'High refuge','Высотное убежище',{...station(541)});
+  scene(46,'High refuge','Высотное убежище',{...station(KX(173))});
   scene(47,'Chic’s terrace','Терраса Чика',{},'Chic');
   scene(48,'Kafka • Scout','Кафка • Разведчик',{device:'kafka'});
   scene(49,'Return pad A','Портал возврата А',{device:'return'});

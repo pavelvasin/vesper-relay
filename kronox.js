@@ -113,11 +113,11 @@ class Kronox {
   roomRolls(n){
     const id=this.room.id,q=this.rolls;
     if(n<4)return;
-    if(n===4&&id!==45&&(q.cityEntry||q.liftEntry))this.relocate();
-    if(id===28||id===29||id===44||id===48||id===50||id===53||id===61||id===64||id===68){
+    if(n===4&&id!==45&&id!==48&&(q.cityEntry||q.liftEntry))this.relocate();
+    if(id===28||id===29||id===44||id===45||id===47||id===48||id===50||id===53||id===61||id===64||id===68){
       // Door motors sample the previous footfall, before the pilot runs.
       const col=(q.doorX??this.p.x)/KX(1);
-      const zone=id===28?col>=224:id===29?col>=144&&col<176:id===44?col>=260:id===53?col>=50:col>=92;
+      const zone=id===28?col>=224:id===29?col>=144&&col<176:id===44?col>=260:id===47?col>=232:(id===53||id===45)?col>=50:col>=92;
       if(q.doorOpen!=null&&q.doorOpen!==zone)this.nextRandom(2);
       q.doorOpen=zone;q.doorX=this.p.x
     }
@@ -732,7 +732,7 @@ class Kronox {
     this.damage(amount,true);
     const x=p.x+dir*KX(p.form===3?4:8);
     if(!p.air&&x>0&&x<KX(320))p.x=x;
-    q.strides=0;q.action=null;q.forkCycle=false;
+    q.strides=0;q.action=null;q.forkCycle=false;q.axeCycle=false;
     p.attack=0;p.stun=p.lock=(n+4)*FRAME-this.age-1e-8
   }
   perimeterStep(n){
@@ -775,7 +775,7 @@ class Kronox {
     const chic=e.type==='Chic',heavy=e.type==='Grouch';
     const px=this.p.x/KX(1),limit=chic?68:50;
     if(e.defeat!=null){
-      if(n===e.defeat+3)this.run.score+=e.rank;
+      if(n===e.defeat+(chic?2:3))this.run.score+=e.rank;
       return
     }
     if(e.pending){
@@ -795,7 +795,10 @@ class Kronox {
       this.burst(KX(x),y,'#ffb452',6);sound.play('pulse');
       if(e.type==='Harp'){
         if(atRange(e.col))this.cityImpact(n,5,e.dir)
-      }else if(this.touches(KX(x),y,KX(17),19))this.damage(5,true)
+      }else if(this.touches(KX(x),y,KX(17),19)){
+        if(chic)this.cityImpact(n,5,e.dir);
+        else this.damage(5,true)
+      }
     }
     if(n<e.next)return;
     const dir=px<e.col?-1:1;e.dir=dir;
@@ -1021,11 +1024,11 @@ class Kronox {
       if(n>4){e.x=KX(q.cx);e.y=KZ(q.cz);e.dir=-1}
     }
   }
-  // The opening wetlands use whole strides on pilot polls. Collision and
+  // Areas with discrete movement use whole strides on pilot polls. Collision and
   // aiming see the landed foot. The renderer follows the stride between polls.
   wetlandSteps(){
     const id=this.room.id;
-    return id<=29||!this.intercept&&id<=33||id>=34&&id<=44||id===129||id===130||!this.intercept&&(id>=50&&id<=53||id===68||id===64||id===65)
+    return id<=29||!this.intercept&&id<=33||id>=34&&id<=48||id===129||id===130||!this.intercept&&(id>=50&&id<=53||id===68||id===64||id===65)
   }
   playerRolls(n){
     const p=this.p,q=this.rolls,id=this.room.id;
@@ -1072,6 +1075,7 @@ class Kronox {
           if(e?.drax&&e.hp>0&&Math.abs((e.x-p.x)*p.dir-KX(57))<=KX(23)&&Math.abs(e.y-p.y+2.2*44)<55){
             e.eaten=true;e.next=n+1
           }
+          if(e?.type==='Chic'&&Math.abs((e.x-p.x)*p.dir-KX(57))<=KX(23))e.pending=5;
           if(e?.type==='Khoelmos'&&p.dir===1&&p.x>=KX(151)&&p.x<=KX(215))e.pending=5
         }
         if(t===12&&this.pressed('attack','shift')){
@@ -1245,6 +1249,7 @@ class Kronox {
     this.foes.push({type,rank,x,origin:x,y:aerial?244:KFLOOR-64,dir:x>this.p.x?-1:1,clock:0,aerial,staticGun,max,hp:max,
       fire:1.4,flash:0,delay:0,freeze:0,serial:0,form:1});
     if(type==='Rolo')Object.assign(this.foes.at(-1),{hp:1,max:1,rank:10});
+    if(type==='Chic')Object.assign(this.foes.at(-1),{hp:40,max:40,rank:100});
     if(type==='Harp')Object.assign(this.foes.at(-1),{hp:36,max:36,rank:150});
     if(type==='Khoelmos')Object.assign(this.foes.at(-1),{hp:41,max:41,rank:500});
     if(['Gromx','Gromlo','Gromalin'].includes(type)){
@@ -1727,7 +1732,7 @@ class Kronox {
             p.attack=p.animLength=p.lock=(this.rolls.hero+12)*FRAME-this.age-1e-8;
             continue
           }
-          if((e.type==='Khoelmos'||e.drax)&&kind==='axe'){
+          if((e.type==='Khoelmos'||e.type==='Chic'||e.drax)&&kind==='axe'){
             this.rolls.axeCycle=true;
             p.attack=p.animLength=p.lock=(this.rolls.hero+15)*FRAME-this.age-1e-8;
             continue
@@ -1829,7 +1834,7 @@ class Kronox {
     e.hp=Math.max(0,e.hp-amount);e.flash=.15;this.burst(e.x,e.y,'#ffb86e',7);
     if(e.hp<=0){if(this.room.drop&&!this.has(this.room.drop))this.dropX=e.type==='XYLO1'?e.x-KX(2):clamp(e.x,145,755);
       if(e.type==='Khoelmos')this.rolls.khoelmosScore={at:this.rolls.frame+2,points:e.rank};
-      else if(e.type==='Gromx'||e.type==='Harp'||e.elder||e.wingFall)e.defeat=this.rolls.frame;
+      else if(e.type==='Gromx'||e.type==='Harp'||e.type==='Chic'||e.elder||e.wingFall)e.defeat=this.rolls.frame;
       else this.run.score+=e.rank;
       this.burst(e.x,e.y,'#ff8635',26);sound.play('break')}
   }
@@ -1956,7 +1961,7 @@ class Kronox {
     this.enter(dest,dir>0?46:954);
     if(submerged&&this.room.mud&&this.foes[0])this.foes[0].submerged=true;
     if(riding&&this.room.mud&&this.foes[0])this.rolls.riding=true;
-    if(r.id===25&&dest===26||r.id===44&&dest===45)this.rolls.cityEntry=true;
+    if(r.id===25&&dest===26||r.id===44&&dest===45||r.id===47&&dest===48)this.rolls.cityEntry=true;
     if(dest===29&&r.id!==28&&r.id!==71){
       if(r.id===50||r.id===53||r.id===68||r.id===64)this.rolls.liftEntry=true;
       else this.relocate()
@@ -2519,6 +2524,23 @@ class Kronox {
             p.x=ledge;p.y=landing;p.arc=null;p.vx=p.vy=0;p.air=false;
             q.landing=frame+1;
             p.step={at:this.time,dx:p.x-before,dy:p.y-was,length:FRAME};
+            return
+          }
+        }
+        if((r.id===45||r.id===46)&&t>=6){
+          // The sky bridge has two different landing heights. Check the
+          // raised shelf before completing the last stride. For a lower
+          // shelf the first drop is 19 rows and can carry five columns.
+          const floor=support(r,p.x),drop=floor-p.y;
+          if(floor<500&&drop<=(t===8?19*2.2:0)+1e-6){
+            p.y=floor;p.arc=null;p.vx=p.vy=0;p.air=false;q.landing=frame+1;
+            p.step={at:this.time,dx:p.x-before,dy:p.y-was,length:FRAME};return
+          }
+          if(t===8&&floor<500&&drop<=47*2.2&&support(r,p.x+KX(5)*a.dir)<500){
+            p.x+=KX(5)*a.dir;p.y+=19*2.2;
+            if(a.drop==null){a.drop=frame;q.landing=frame+2;q.touchdown=frame+1}
+            if(frame!==a.drop){p.y=support(r,p.x);p.arc=null;p.vx=p.vy=0;p.air=false}
+            if(frame!==q.frame)p.step={at:this.time,dx:p.x-before,dy:p.y-was,length:FRAME};
             return
           }
         }

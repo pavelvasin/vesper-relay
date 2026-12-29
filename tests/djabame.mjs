@@ -68,7 +68,10 @@ const checkpoints=new Map([
   [11016, [43,17742, 'c84be435f590a8c954bc7f732d2f0d76cc669a4c72c4403d2fa9667102c14a5f']],
   [11288, [44,18439, 'f4437a298bb4adf023165738e77827495a8ef6b99343393d218bb667fc175df8']],
   [11492, [45,18993, 'f365a8e2d38ce1ee7bf67c77d413eaf696205a4b0913d57b6ee8ecf05f9d331b']],
-  [11497, [45,18994, '118c839e7d54cb81e2e9ae876b0a50e4038415ca1c3fe4facf9fdc897167ba9e']],
+  [11562, [46,19036, '97bb52aafdb472dd71cb2eb86f48321935ea2d6b1e90a5b70ef13289292ebc96']],
+  [11720, [47,19122, '1ac9d82c720a12201ba8ac20577d38019e63b365496ca3c7aa8a90f770cc0938']],
+  [12021, [48,19354, 'c6bee732f5346d595921789da9beac3be97f3d64ac531de23cd018a43250a15e']],
+  [12061, [48,19408, 'a9fc290b5991f5a15ded67b25eeb1bc924c7441b11055b5ce1c67a4e69ccfa0a']],
 ]);
 const tape=new Map([
   [3,['right']],
@@ -327,6 +330,21 @@ const tape=new Map([
   [11323,['3']],
   [11337,['shift','sw']],
   [11361,['left']],
+  [11498,['1']],
+  [11512,['left']],
+  [11517,['shift','up']],
+  [11527,['left']],
+  [11573,['shift','up']],
+  [11581,['left']],
+  [11586,[]],
+  [11595,['shift','se']],
+  [11609,[]],
+  [11704,['shift','up']],
+  [11714,['left']],
+  [11726,['1']],
+  [11738,['shift','left']],
+  [11932,['left']],
+  [12055,[]],
 ]);
 const g=new Game(1,null,188),p=g.p;
 const advance=j=>{
@@ -342,8 +360,9 @@ const rolls=[],samples=[],raw=g.nextRandom.bind(g),hits=[],hurt=[];
 g.nextRandom=k=>{
   const y=raw(k);rolls.push([g.room.id,k,y]);return y
 };
+const chicHits=[11834,11841,11860,11867,11890,11897,11904,11929];
 let held=[];
-for(let j=3;j<=11497;j++){
+for(let j=3;j<=12061;j++){
   const next=tape.get(j);
   if(next){
     for(const k of held)if(!next.includes(k))g.key(k,false);
@@ -368,6 +387,11 @@ for(let j=3;j<=11497;j++){
     assert.equal(hash(samples),digest,'state or random call in frames '+(j-samples.length+1)+'–'+j);
     samples.length=0
   }
+  if(j>=11725&&j<11931){
+    const chic=g.foes[0];
+    assert.equal(chic?.type,'Chic');
+    assert.equal(chic.hp,40-5*chicHits.filter(frame=>j>=frame).length,'Chic health at '+j)
+  }
   if(j===1871){assert.equal(p.hp,58);assert.equal(g.run.score,350);assert.ok(g.has(1))}
   if(j===2683){assert(g.has(8));assert(g.has(2))}
   if(j===643)assert.equal(hash(rolls),'2269b7c109904e3e955483c2b9e7c0315cfddffc1cf80438d01ca14288cd9d1f')
@@ -375,4 +399,4 @@ for(let j=3;j<=11497;j++){
 assert.deepEqual(hits,[78,84,90,96,102,108,114,120,126,137,143,149,155,160,166,172]);
 assert.deepEqual(hurt,[123,146]);
 assert.equal(samples.length,0);
-console.log('Kronox opening • 11495 consecutive frames, 18994 draws on identical input.');
+console.log('Kronox opening • 12059 consecutive frames, 19408 draws on identical input.');
