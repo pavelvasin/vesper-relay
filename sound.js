@@ -27,7 +27,7 @@ const sound = (() => {
       const filter=ctx.createBiquadFilter();filter.frequency.setValueAtTime(f,t);
       filter.frequency.exponentialRampToValueAtTime(to,t+dur);o.connect(filter);filter.connect(g);
     } else {
-      o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);o.connect(g);
+      o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to||f,t+dur);o.connect(g);
     }
     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
     g.connect(music?score:fx);o.start(t);o.stop(t+dur+.02);
@@ -62,5 +62,5 @@ const sound = (() => {
       note(f,f,1.6,.06,'triangle',0,true,.035);note(f*2,f*2,2,.024,'sine',.135,true);
     }
   }
-  return {play,start,levels,tick,reset(){next=0;},pause(){if(ctx)ctx.suspend()}};
+  return {play,start,levels,tick,tone(i,delay=0){note([261.63,293.66,329.63,349.23,392,440,493.88][i],null,.58,.29,"sine",delay)},reset(){next=0;},pause(){if(ctx)ctx.suspend()}};
 })();

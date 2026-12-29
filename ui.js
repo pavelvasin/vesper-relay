@@ -38,7 +38,7 @@ const keyNames=()=>T(['Left','Right','Jump / fly up','Attack','Dash','Cyberstyx 
 const keyText=k=>k.replace(/^Key|^Digit/,'').replace('ShiftLeft','Shift').replace('Space',T('Space','Пробел')).replace('Arrow','');
 const key=k=>`<kbd>${keyText(pref.keys[k]||k)}</kbd>`;
 const langs=()=>`<div class="langs">${['en','ru'].map(s=>btn(s,s.toUpperCase(),'','',s===pref.lang?'on':'')).join('')}</div>`;
-const labels=()=>({guide:T('Field manual','Руководство'),prefs:T('Settings','Настройки'),keys:T('Key bindings','Клавиши'),restart:T('New game','Новая игра'),home:T('Main menu','Главное меню'),back:T('Back','Назад'),pause:T('Pause','Пауза'),resume:T('Resume','Продолжить'),again:T('Restart checkpoint','С контрольной точки'),close:T('Close','Закрыть')});
+const labels=()=>({knew:T('Kronox','Кронокс'),arcade:T('Arcade campaign','Аркада'),guide:T('Field manual','Руководство'),prefs:T('Settings','Настройки'),keys:T('Key bindings','Клавиши'),restart:T('New game','Новая игра'),home:T('Main menu','Главное меню'),back:T('Back','Назад'),pause:T('Pause','Пауза'),resume:T('Resume','Продолжить'),again:T('Restart checkpoint','С контрольной точки'),close:T('Close','Закрыть')});
 let tab=0,bind='',previousModal='';
 let lastHud='',lastHint='',lastToast='',lastRoute='',lastForm=-1;
 function put(id,html){$(id).innerHTML=html}
@@ -67,19 +67,21 @@ function redrawUI(){
   document.documentElement.lang=pref.lang;
   document.body.classList.toggle('calm',pref.calm);
   document.body.classList.toggle('titleScreen',home||state==='intro'||state==='end');
-  $('art').hidden=play;
+  const active=state==='kronox';
+  $('art').hidden=play||active;$('k-stage').hidden=!active;$('tools').hidden=active;$('scene').hidden=active;
+  if(active){kSignature='';kHUD()}
   $('hud').hidden=!play;
   put('tools',(play?square('guide',l.guide,'book'):langs())+
     square('mute',pref.mute?T('Unmute','Включить звук'):T('Mute','Выключить звук'),pref.mute?'mute':'sound')+
     (document.fullscreenEnabled||window.webkit?.messageHandlers?.fullscreen?square('full',T('Full screen','Во весь экран'),'full'):'')+
     (play?square('pause',l.pause,'pause'):''));
   const cont=save&&!save.clear;
-  const start=mainButton(cont?'continue':'new',cont?T('Continue','Продолжить'):l.restart);
-  put('ui',home?`<section class="home"><div class="strap">${T('Metal Mutant  /  Reimagined','Metal Mutant  /  Перерождение')}</div>${brand}<nav class="menu">
-    ${start}${cont?btn('new',l.restart,'again'):''}
+  put('ui',home?`<section class="home"><div class="strap">${T('Kronox   /   Expedition','Кронокс   /   Экспедиция')}</div>${brand}<nav class="menu">
+    ${mainButton('knew',T('Play Kronox','Играть на Кроноксе'))}
+    ${btn('arcade',l.arcade,'monitor','<span class="tag">'+(cont?T('SAVED','СОХР.'):'02')+'</span>')}
     ${btn('guide',l.guide,'book') }
     ${btn('prefs',l.prefs,'gear')}</nav></section>
-    <div class="foot"><i></i>${cont?T('ALOG   /   ','ALOG   /   ')+sectors()[save.level]:T('KRONOX   /   SECTOR 01','КРОНОКС   /   СЕКТОР 01')}</div>`:
+    <div class="foot"><i></i>${T('KRONOX   /   130 SCREENS','КРОНОКС   /   130 ЭКРАНОВ')} &nbsp; · &nbsp; V3.0</div>`:
     state==='intro'?chapter():state==='end'?finish():'');
   if(play){
     lastHud=lastHint=lastToast=lastRoute=null;lastForm=-1;
@@ -142,6 +144,7 @@ function hud(){
   const s=noticeTime>0?notice:'';if(s!==lastToast){lastToast=s;$('toast').textContent=s;$('toast').hidden=!s}
 }
 function guide(){
+  if(state!=='play'&&previousModal!=='arcade')return kHandbook(tab);
   const all=T(['Controls','Forms','Mission'],['Управление','Формы','Задание']);
   const nav=all.map((v,i)=>btn('tab'+i,v,'','',tab===i?'on':'')).join('');
   let html='';
@@ -168,35 +171,38 @@ function options(){
   const row=(label,val)=>`<div class="opt row"><span>${label}</span>${val}</div>`;
   const vol=(label,id)=>row(label,`<input type="range" aria-label="${label}" data-pref="${id}" value="${pref[id]}" min="0" max="100">`);
   const flip=k=>btn(k,pref[k]?T('On','Вкл.'):T('Off','Выкл.'));
-  let s=row(T('Language','Язык'),langs())+row(T('Campaign difficulty','Сложность кампании'),`<select aria-label="${T('Difficulty','Сложность')}" data-pref="diff">${T(['Story','Standard','Veteran'],['Сюжет','Обычная','Ветеран']).map((n,i)=>'<option value="'+i+'" '+(i===pref.diff?'selected':'')+'>'+n+'</option>').join('')}</select>`);
-  return '<p></p>'+s+vol(T('Music','Музыка'),'music')+vol(T('Effects','Эффекты'),'effects')+
+  let s=row(T('Language','Язык'),langs())+row(T('Arcade difficulty','Сложность аркады'),`<select aria-label="${T('Difficulty','Сложность')}" data-pref="diff">${T(['Story','Standard','Veteran'],['Сюжет','Обычная','Ветеран']).map((n,i)=>'<option value="'+i+'" '+(i===pref.diff?'selected':'')+'>'+n+'</option>').join('')}</select>`);
+  return '<p></p>'+s+vol(T('Arcade music','Музыка аркады'),'music')+vol(T('Effects','Эффекты'),'effects')+
   row(T('Mute all','Выключить звук'),flip('mute'))+row(T('Reduce motion','Меньше движения'),flip('calm'))+
-  row(T('Tutorial hints','Обучающие подсказки'),flip('help'))+row(labels().keys,btn('keys',T('Customize','Изменить'),'keys'));
+  row(T('Arcade hints','Подсказки аркады'),flip('help'))+row(T('Arcade controls','Управление аркадой'),btn('keys',T('Customize','Изменить'),'keys'));
 }
 function showModal(name,from=''){
-  if(!modal){clearKeys();for(let id of ['tools','ui','hud'])$(id).inert=true;if(state==='play')sound.pause()}
+  if(!modal){clearKeys();for(let id of ['tools','ui','hud','k-stage'])$(id).inert=true;if(state==='kronox')expedition.keys.clear();if(state==='play'||state==='kronox')sound.pause()}
   if(name==='guide')tab=0;
   modal=name;previousModal=from;bind='';drawPanel();
 }
 function closeModal(){
   if(bind){bind='';drawPanel();return}
   if(previousModal){
-    const back=previousModal;showModal(back,back==='prefs'||back==='guide'?((state==='play')?'pause':''):'');return;
+    const back=previousModal;showModal(back,back==='prefs'||back==='guide'?((state==='play'||state==='kronox')?'pause':''):'');return;
   }
-  for(let id of ['tools','ui','hud'])$(id).inert=false;
+  for(let id of ['tools','ui','hud','k-stage'])$(id).inert=false;
   modal='';previousModal='';$('veil').hidden=$('dialog').hidden=true;
   put('dialog','');clearKeys();
-  if(state==='play')sound.start();
+  if(state==='play'||state==='kronox')sound.start();
 }
 function drawPanel(){
   let l=labels(),body='',big=false,title=l[modal]||'';
-  if(modal==='pause')body=`<nav class="menu">${mainButton('resume',l.resume)}${btn('guide',l.guide,'book')}${btn('prefs',l.prefs,'gear')}${btn('again',l.again,'again')}${btn('home',l.home,'home')}</nav>`;
+  if(modal==='pause')body=`<nav class="menu">${mainButton('resume',l.resume)}${btn('guide',l.guide,'book')}${btn('prefs',l.prefs,'gear')}${state==='kronox'?(KSave()?btn('restoreK',T('Return to ALOG','Вернуться к ALOG'),'again'):''):btn('again',l.again,'again')}${btn('home',l.home,'home')}</nav>`;
   if(modal==='prefs')body=options();
+  if(modal==='knew')body=kBriefing();
+  if(modal==='arcade')body=arcadePanel();
   if(modal==='guide'){big=true;body=guide()}
   if(modal==='keys')body='<p></p>'+Object.keys(defaults).map((v,i)=>`<div class="opt row">${keyNames()[i]}${btn('key-'+v,bind===v?T('Press a key','Нажми клавишу'):keyText(pref.keys[v]),'','',bind===v?'record':'')}</div>`).join('')+btn('reset',T('Restore defaults','Сбросить'),'again','','subtle');
   if(modal==='restart')body=`<p>${T('Replace your campaign checkpoint and start on the coast?','Заменить сохранение кампании и начать с берега?')}</p>${mainButton('confirm',l.restart)}`;
   $('veil').hidden=$('dialog').hidden=false;
   put('dialog',`<section role="dialog" aria-modal="true" aria-label="${title}" class="panel ${big?'big':''}"><div class="row"><div><div class="eyebrow">Vesper Relay</div><h1>${title}</h1></div>${square('back',previousModal?l.back:l.close,previousModal?'prev':'close')}</div>${body}</section>`);
+  document.querySelectorAll('canvas[data-machine]').forEach(el=>Armor.exhibit(el,Number(el.dataset.machine)));
 }
 function exitToMenu(){
   state='home';previousModal='';bind='';closeModal();redrawUI();
@@ -214,12 +220,21 @@ function action(a){
     else if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{});
   }
   if(a==='pause')showModal('pause');
+  if(a==='knew'||a==='arcade')showModal(a);
+  if(a==='restoreK')return kStart(1,KSave());
+  if(a==='training'){kStart(1);expedition.run.training=true;return}
+  if(/^level[123]$/.test(a))return kStart(+a.slice(-1));
+  if(state==='kronox'&&!modal){
+    if(/^km[123]$/.test(a))expedition.change(+a.slice(-1));
+    if(a==='k-use')expedition.interact();
+    if(a.startsWith('option'))expedition.select(+a.slice(6))
+  }
   if(a==='resume'||a==='back')closeModal();
   if(['guide','prefs','keys'].includes(a))showModal(a,modal);
-  if(a==='new'&&save&&!save.clear){showModal('restart');return}
-  if(a==='new'||a==='confirm'){closeModal();spawn(newState());story()}
+  if(a==='new'&&save&&!save.clear){showModal('restart','arcade');return}
+  if(a==='new'||a==='confirm'){previousModal='';closeModal();spawn(newState());story()}
   if(a==='deploy')playFrom(world.run);
-  if(a==='continue'&&save)playFrom(save);
+  if(a==='continue'&&save){closeModal();playFrom(save)}
   if(a==='again'){closeModal();playFrom(save)}
   if(a==='home')exitToMenu();
   if(a.startsWith('tab')){tab=+a.slice(3);drawPanel()}
@@ -247,9 +262,10 @@ function keyboard(e,down){
   }
   if(down&&!e.repeat&&code==='Escape'){
     e.preventDefault();
-    if(modal)closeModal();else if(state==='play')showModal('pause');else if(state!=='home')exitToMenu();
+    if(modal)closeModal();else if(state==='kronox'){if(!expedition.cancel())showModal('pause')}else if(state==='play')showModal('pause');else if(state!=='home')exitToMenu();
     return;
   }
+  if(!modal&&state==='kronox'){kKey(e,down);return}
   if(modal||state!=='play'){
     if(!down||e.repeat||['SELECT','INPUT'].includes(e.target.tagName))return;
     const buttons=[...document.querySelectorAll(modal?'#dialog button':'#ui button')];
@@ -277,7 +293,7 @@ window.addEventListener('pointerdown',e=>{
 });
 function releasePointer(e){const k=pointers.get(e.pointerId);if(k)trigger(k,false);pointers.delete(e.pointerId)}
 window.addEventListener('pointerup',releasePointer);window.addEventListener('pointercancel',releasePointer);
-function pauseIfNeeded(){if(!modal&&(state==='play'))showModal('pause');clearKeys()}
+function pauseIfNeeded(){if(!modal&&(state==='play'||state==='kronox'))showModal('pause');clearKeys()}
 window.addEventListener('blur',pauseIfNeeded);document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseIfNeeded()});
 let last=performance.now(),bank=0;
 function frame(now){
@@ -288,7 +304,7 @@ function frame(now){
       bank+=delta;
       while(bank>=1/120&&state==='play'){step(1/120);bank-=1/120}
       if(state==='play'){drawWorld();hud()}
-    }else{dust()}
+    }else if(state==='kronox'){kCycle(delta)}else{dust()}
   }
   requestAnimationFrame(frame);
 }

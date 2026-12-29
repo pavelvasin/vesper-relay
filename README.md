@@ -1,47 +1,50 @@
-# Vesper Relay
+# Vesper Relay · Kronox
 
-A short, independent action platformer set on Kronox. It reinterprets the 1991 game **Metal Mutant** by Silmarils. The new campaign has three regions, six optional KYO upgrades, two guardians, five trials at Kheops 15000 and a final confrontation with AROD-7.
+**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.0.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
 
-**[Play in your browser](https://pavelvasin.github.io/vesper-relay/)**  ·  [Mac & offline downloads](https://github.com/pavelvasin/vesper-relay/releases/latest)  ·  [Руководство на русском](README.ru.md)
+[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.0.0)
 
-[![Vesper Relay on Kronox](assets/title.png)](https://pavelvasin.github.io/vesper-relay/)
+Choose **Play Kronox** and a difficulty to start the main expedition. Kenrae has linked his mind to a machine with three bodies. Cross the wetlands, track POL4 through the city, restart the foundry and face Isaak’s trials in five pyramids. Screen numbers identify locations on the map. The first route runs **1 → 129 → 130 → 2**.
 
-## Play
+**Arcade campaign** opens the shorter three-region game from version 2. Its controls and checkpoints are separate. Both modes have an in-game manual. The interface starts in English. Select **RU** to change the menus, dialogue and instructions to Russian.
 
-On the [game page](https://pavelvasin.github.io/vesper-relay/), choose **New game** and then **Deploy**. For offline play, download the standalone HTML from [Releases](https://github.com/pavelvasin/vesper-relay/releases/latest) or open `index.html` from a checkout. There is no server, installation or network requirement. The new campaign needs no additional files.
+## Kronox controls
 
-The main menu and pause menu include a field manual. Select EN or RU for interface text, story and tips. English is the initial interface language.
+Play with a keyboard. Move with the arrows, use **E** or **Enter** at consoles, and press **Esc** to go back or pause. Switch with **1–3** or **F1–F3**. Hold **Shift** and a direction to use directional moves. Q, W, Z and C stand for the four diagonals.
 
-| Action | Default |
+| Form | Controls |
 | --- | --- |
-| Move | A / D or left / right |
-| Jump | Space or up |
-| Attack | J or hold the left mouse button |
-| Dash | Left Shift, including in midair |
-| Choose Cyborg, Tank, Dino | 1, 2, 3 or F1, F2, F3 |
-| Cycle forms | Q |
-| Deploy or recall Cyberstyx in Dino form | E near a 007 lock |
-| Pilot Cyberstyx | Arrows, or A / D, Space and S |
-| Replay the musical trial | E at the lock |
-| Pause | Escape |
+| 1 · Cyborg | ↑ jumps. Hold and release ↑ with space boots. P punches, F extends the fork, Space uses the axe after Z1, G grapples and J fires Jupiter. |
+| 2 · Dino | Space bites, Shift + ↑ breathes fire and B fires from the tail. S raises Globos, H activates Bio-Hypnotix and V deploys or recalls Cyberstyx. Use arrows to fly and Space to discharge. |
+| 3 · Tank | Space fires. Use Shift with an upper diagonal to aim above the horizon. R launches an X44. Collect the WX01 modules for the patrol radar and environmental protection. |
 
-Use Cyborg's axe to intercept projectiles, Tank to target flyers, and Dino to melt ice. Enter each lock number by selecting the corresponding form and tapping attack. **Story** difficulty leaves the musical pattern visible. Every ALOG restores armor and saves progress. Two KYO cartridges grant an armor segment. Collect all six for the extended ending.
+Some moves need KYO cartridges. The manual tracks the modules you have. Stand under an **ALOG 11** as Cyborg and press **E** to restore power and write the expedition’s single save. The browser, offline HTML and Mac app store progress locally and may have different saves.
 
-Browser data and app data are local to each player. Browsers can treat each file path separately and private browsing may discard saves.
+In Arcade use A/D or the arrows to move, Space to jump, J to attack, Shift to dash and E for the scout. The form order there is Cyborg, Tank, Dino. See the Arcade manual for remapping.
 
-## Build
+## What this edition covers
 
-Python 3.10+ packs the game and all artwork in one file. On a Mac the wrapper uses the Command Line Tools, Swift, AppKit and WebKit. Run these commands from this directory.
+Vesper Relay is an unofficial adaptation of *Metal Mutant* (Silmarils, 1991). The main game follows the original 130 screen IDs and connections. The 34 enemy types, 12 KYO modules, city assessment, patrol trap, six valves, scout ducts, musical lock, double, heart, ghost and end sequence run in a new JavaScript simulation. The [Herní snob retrospective](https://angryplayer.blogspot.com/2011/09/metal-mutant.html) helped cross-check the major encounters and abilities.
+
+Room geometry, enemies, puzzles and animation were reconstructed. Positions, timing, patrol and valve logic, text and some solutions can differ from the DOS edition. No original binaries, level files, emulator or manual scans are included. The original game and its characters belong to their respective owners.
+
+## Build and test
+
+Open `index.html` from a checkout or download `Vesper-Relay.html`. The standalone file works without a network connection. Python 3.10+ builds the offline game. The Mac wrapper uses Swift and WebKit with the Xcode Command Line Tools.
 
 ```sh
 python3 build.py
 bash mac/build.sh
+"dist/Vesper Relay.app/Contents/MacOS/VesperRelay" --smoke-test
 ```
 
-Output is under `dist/`. The Mac build is ad hoc signed for the build machine's CPU architecture and targets macOS 13+. It has no Developer ID signature or Apple notarization. Run the gameplay regression with `node tests/campaign.mjs` on Node 22+ and the app launch check with `"dist/Vesper Relay.app/Contents/MacOS/VesperRelay" --smoke-test`.
+The Mac release targets Apple Silicon and macOS 13+. It is ad hoc signed and has no Apple notarization. A local build uses the CPU architecture of your Mac.
 
-## Project notes
+The following Node 22+ tests play both modes using simulation inputs. The Kronox test visits all 130 locations, checks station saves and completes the final sequence on each difficulty.
 
-- `world.js` runs the simulation at 120 Hz. `draw.js` draws animated machines and layered scenery on a high-DPI Canvas. `sound.js` synthesizes effects and the score locally. `ui.js` owns input, menus and localization.
-- [Background art and prompts](ART.md). Interface references include [Apple's game design guidance](https://developer.apple.com/design/human-interface-guidelines/designing-for-games/) and [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com/basic/).
-- The original game, its characters, text and manual have their respective rights holders. This is an unofficial adaptation. The public game is self-contained. It includes no DOS interpreter, original game files or scanned manual pages.
+```sh
+for level in 1 2 3; do node tests/kronox.mjs "$level" || exit 1; done
+node tests/campaign.mjs
+```
+
+`route.js` holds the screen graph. `kronox.js` runs the expedition at 120 Hz. `armor.js`, `k-paint.js` and `k-ui.js` draw and control it. `world.js` and `draw.js` run Arcade. Both games use `sound.js` and `ui.js`. See [the art notes](ART.md) for the background artwork.

@@ -63,8 +63,11 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
         // No game save or preferences are written in the headless test.
         let js = """
         (()=>{const ready=$('coast').naturalWidth>0&&!!document.querySelector('.brand');
+        kStart(1);
+        const reachable=expedition.room.id===1&&$('expedition').width>=1100&&Object.keys(Atlas).length===130;
+        exitToMenu();
         spawn(newState());state='play';redrawUI();step(1/120);drawWorld();
-        return [ready,world.p.hp,canvas.width,devicePixelRatio].join(',')})()
+        return [ready&&reachable,world.p.hp,canvas.width,devicePixelRatio].join(',')})()
         """
         webView.evaluateJavaScript(js){value,error in
             if let problem=error {print(problem);exit(3)}

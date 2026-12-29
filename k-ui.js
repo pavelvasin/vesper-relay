@@ -1,0 +1,97 @@
+'use strict';
+let expedition=null,kSignature='',kPanel=null;
+function kStart(level,save){
+  previousModal='';closeModal();clearKeys();
+  expedition=new Kronox(level,save);kSignature='';kPanel=null;
+  state='kronox';redrawUI();KPaint.draw(expedition)
+}
+function kBriefing(){
+  const s=KSave(),label=T('Level','Уровень');
+  return (s?mainButton('restoreK',T('Resume at ALOG','Продолжить с ALOG')+'   /   '+T(...Atlas[s.at].name)):'')+
+    '<p>'+T('Kenrae, your mind is linked to the Mutant. Cross the marshes, find POL4 in the city and reach the five pyramids. The colonies depend on you.','Кенрай, твоё сознание связано с Мутантом. Преодолей болота, найди ПОЛ4 в городе и доберись до пяти пирамид. От тебя зависит судьба колоний.')+'</p>'+
+    '<div class="eyebrow">'+T('New expedition  /  difficulty','Новая экспедиция  /  сложность')+'</div><nav class="k-select">'+[1,2,3].map(i=>btn('level'+i,label+' '+i,'','',i===1&&!s?'primary':'subtle')).join('')+'</nav>'+
+    '<div class="row">'+btn('guide',labels().guide,'book')+btn('training',T('Training','Тренировка'),'keys')+'</div><p class="hint">'+T('One save slot. Only connecting to an ALOG station replaces your last save.','Один слот. Сохранение заменяется только при подключении к ALOG.')+'</p>'
+}
+function arcadePanel(){
+  const more=save&&!save.clear;
+  return '<p>'+T('Three regions and five trials. Arcade has its own controls and checkpoints.','Три зоны и пять испытаний. В аркаде свои клавиши и контрольные точки.')+'</p><nav class="menu">'+
+    (more?mainButton('continue',T('Continue','Продолжить')+' · '+sectors()[save.level])+btn('new',labels().restart,'again'):mainButton('new',labels().restart))+btn('guide',labels().guide,'book')+'</nav>'
+}
+function kHandbook(tab){
+  const nav=T(['Controls','Machines','Equipment','Mission'],['Управление','Машины','Снаряжение','Задание']).map((n,i)=>btn('tab'+i,n,'','',tab===i?'on':'')).join('');
+  let copy='';
+  if(tab===0){
+    const keys=[
+      ['← ↑ ↓ →',T('Walk, steer, use a lift','Движение, управление разведчиком и лифтом')],
+      ['1 2 3   /   F1 F2 F3',MachineNames().join('  /  ')],
+      ['Shift + ← ↑ ↓ →',T('Directional action. Q and W aim diagonally up, Z and C down.','Действие по направлению. Q и W — диагонали вверх, Z и C — вниз.')],
+      [T('Space','Пробел'),T('Attack, confirm, discharge the scout','Атака, подтверждение, разряд разведчика')],
+      ['E / Enter',T('Use terminal, confirm or recall scout','Пульт, подтверждение, возврат разведчика')],
+      ['↑ / Shift + ↑',T('Leap forward as Cyborg','Прыжок Киборга вперёд')],
+      ['Esc',T('Back or pause','Назад или пауза')]
+    ];
+    copy=keys.map(([a,b])=>'<div class="row"><span>'+b+'</span><b>'+a+'</b></div>').join('')+'<p>'+T('Turn before you jump. Use Shift with a direction for a special attack. Stop to switch forms. Station saves and the arcade checkpoint are independent.','Перед прыжком повернись в нужную сторону. Для особой атаки зажми Shift и направление. Для смены формы остановись. Станции и контрольные точки аркады сохраняются отдельно.')+'</p>'
+  }
+  if(tab===1){
+    const notes=T([
+      '↑ jumps. Hold and release ↑ to charge space boots. P punches, F extends the fork. After Z1, Space swings the axe. Deflect incoming rounds at close range. G latches the magnetic cable onto an overhead rail. J releases Jupiter Alpha. E connects to consoles and ALOG.',
+      'Space lunges forward. Hold Shift + ↑ for fire or B to ignite the tail behind you. V deploys Cyberstyx. Fly with arrows, discharge with Space, recall with V. In blind pipes high tones mean up, low tones down. S raises Globos before launch or a form change. H fires Bio-Hypnotix.',
+      'Shift and a direction aim in five positions. R launches an X44. The Z21 radar shows POL4’s patrol at the lift. With Z35 and Z41, the hull is insulated from flames and arc fields.'
+    ],[
+      '↑ — прыжок. В космоботинках зажми ↑ и отпусти для прыжка. P — кулак. F — вилка. После Z1 пробелом бей топором. Вблизи можно сбивать снаряды. G цепляет магнитный трос за балку. J активирует «Юпитер Альфа». E подключает к пультам и ALOG.',
+      'Пробел — выпад с укусом. Shift + ↑ — огненное дыхание, B — выстрел из хвоста. V выпускает Киберстикса. Стрелки для полёта, пробел для разряда, V для возврата. В глухих трубах высокий тон ведёт вверх, низкий вниз. S включает щит перед запуском или сменой формы. H — биогипноз.',
+      'Shift с направлением задаёт одно из пяти положений пушки. R — торпеда X44, Радар Z21 отслеживает маршрут ПОЛ4 у лифта. Модули Z35 и Z41 защищают корпус от огня и электрических полей.'
+    ]);
+    copy=notes.map((n,i)=>'<div class="k-model"><canvas width="510" height="376" data-machine="'+(i+1)+'"></canvas><div><b>0'+(i+1)+' &nbsp; '+MachineNames()[i]+'</b><p>'+n+'</p></div></div>').join('')
+  }
+  if(tab===2){
+    copy=Object.entries(KYO).map(([id,title])=>'<div class="row"><b>'+((state==='kronox'&&expedition.has(+id))?'✓ ':'')+'Z'+id+'</b><span>'+T(...title)+'</span></div>').join('');
+    copy+='<p>'+T('WX01 installs passive modules. Z21 detects POL4. Z35 insulates Tank against flames, Z41 protects Tank against electrical barriers and Z64 displays the scout’s acoustic navigation cues.','WX01 устанавливает пассивные модули. Z21 обнаруживает ПОЛ4, Z35 защищает Танк от пламени, Z41 проводит Танк сквозь электрические поля, Z64 отображает звуковые подсказки разведчика.')+'</p>'
+  }
+  if(tab===3)copy='<h2>AROD-7</h2><p>'+T('Isaak built a governor to protect distant settlers. When the machine turned on them, Kenrae volunteered to pilot a shapeshifting body on Kronox. His first objective is the city beyond the Sakaspa gate. Search the wreck for equipment.','Исаак создал машину для защиты далёких колоний. Когда она выступила против людей, Кенрай вызвался управлять боевым трансформером на Кроноксе. Сначала нужно добраться до города за воротами Сакас-па. Ищи снаряжение среди обломков.')+'</p><h2>ALOG 11</h2><p>'+T('In Cyborg form, stand beneath the hovering module and press E. This restores power and saves the expedition on this device. When a room branches, use the lift or stand by the shaft and press ↑ or ↓. Screen IDs follow the original routes and are not a completion percentage.','Встань Киборгом под парящим модулем и нажми E. Запас энергии восстановится, а игра сохранится на этом устройстве. На развилках пользуйся лифтом или встань у шахты и нажми ↑ или ↓. Номера экранов соответствуют карте и могут идти не по порядку.')+'</p>';
+  return '<div class="tabs">'+nav+'</div><div class="manual">'+copy+'</div>'
+}
+function kKey(e,down){
+  const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',KeyA:'left',KeyD:'right',KeyE:'use',KeyP:'punch',Enter:'use',
+    ShiftLeft:'shift',ShiftRight:'shift',Space:'attack',KeyB:'tail',KeyV:'scout',KeyR:'torpedo',KeyS:'shield',KeyH:'hypno',KeyJ:'jupiter',
+    KeyG:'cable',KeyF:'fork',KeyQ:'nw',KeyW:'ne',KeyZ:'sw',KeyC:'se',Home:'nw',PageUp:'ne',End:'sw',PageDown:'se',
+    Numpad7:'nw',Numpad9:'ne',Numpad1:'sw',Numpad3:'se',Numpad4:'left',Numpad6:'right',Numpad8:'up',Numpad2:'down',NumpadEnter:'use'};
+  let k=map[e.code]||(/^(F[1-3]|Digit[1-7])$/.test(e.code)?e.code.slice(-1):'');
+  if(!k)return;
+  e.preventDefault();if(!e.repeat)expedition.key(k,down)
+}
+function kHUD(){
+  const v=expedition,p=v.p,f=p.form,sel=v.menu,l=labels();
+  if(v.command){
+    const command=v.command;v.command='';
+    if(command==='home')return exitToMenu();
+    return kStart(v.run.level,command==='load'?KSave():null)
+  }
+  const mask=[f,pref.lang,pref.mute,v.drone?1:0,v.run.gear.length].join('/');
+  if(mask!==kSignature){
+    kSignature=mask;
+    put('k-head',square('guide',l.guide,'book')+square('mute',T('Sound','Звук'),pref.mute?'mute':'sound')+square('full',T('Fullscreen','Во весь экран'),'full')+square('pause',l.pause,'pause'));
+    const forms=MachineNames().map((n,i)=>btn('km'+(i+1),'<b>'+(i+1)+'</b>'+formIcon([0,2,1][i])+n,'','',f===i+1?'picked':'')).join('');
+    const acts=v.drone?['← ↑ ↓ →','Space · 007','V']:f===1?['↑ '+T('Jump','Прыжок'),'F '+T('Fork','Вилка'),v.has(8)?'J • Z8':v.has(2)?'G • Z2':T('Space','Пробел')]:f===2?['Shift + ↑','B',v.has(5)?'V • 007':'Space',...(v.has(6)?['S • Z6']:[]),...(v.has(7)?['H • Z7']:[])]:['Shift + ↗','R • X44',v.has(21)?'Z21':'Space'];
+    put('k-bar','<div>'+forms+'</div><span>'+acts.join(' &nbsp; · &nbsp; ')+'</span>'+btn('k-use','E &nbsp; '+T('Use','Применить')))
+  }
+  if(sel!==kPanel||(!sel&&!$('k-overlay').hidden)){
+    kPanel=sel;$('k-overlay').hidden=!sel;
+    if(sel?.playback)sel.started=performance.now();
+    if(!sel)put('k-overlay','');
+    else put('k-overlay','<section role="dialog" aria-modal="true" class="panel k-terminal '+sel.kind+'"><div class="eyebrow">KRONOX &nbsp; / &nbsp; '+String(v.room.id).padStart(3,'0')+'</div><h1>'+sel.title+'</h1><p>'+sel.copy+'</p><nav>'+sel.options.map(([n],i)=>btn('option'+i,n)).join('')+'</nav></section>')
+  }
+  if(sel){
+    const t=sel.playback?(performance.now()-sel.started-180)/530:-1;
+    const note=t>=0&&t%1<.74?v.notes[Math.floor(t)]:-1;
+    $('k-overlay').querySelectorAll('button').forEach((b,i)=>{
+      b.classList.toggle('picked',i===sel.cursor);
+      b.classList.toggle('sounding',i===note)
+    })
+  }
+}
+function kCycle(dt){
+  bank+=dt;
+  while(bank>=1/120){expedition.update(1/120);bank-=1/120}
+  KPaint.draw(expedition);kHUD()
+}

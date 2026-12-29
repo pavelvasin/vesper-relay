@@ -10,7 +10,7 @@ def encode(path):
     return base64.b64encode(path.read_bytes()).decode("ascii")
 
 def build(output):
-    html=(ROOT/"index.html").read_text()
+    html=re.sub(r'\?v=[0-9.]+(?=")', '', (ROOT/"index.html").read_text())
     html=html.replace('<link rel="stylesheet" href="style.css">','<style>'+(ROOT/'style.css').read_text()+'</style>')
     html=re.sub(r'<meta property="og:[^>]+>\n?', '', html)
     for p in (ROOT/'assets').glob('*.png'):
