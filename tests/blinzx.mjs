@@ -5,7 +5,7 @@ for(const f of ['../route','../kronox'])vm.runInContext(fs.readFileSync(new URL(
 const [Game,KX,KZ,Atlas]=vm.runInContext('[Kronox,KX,KZ,Atlas]',ctx);
 const getFrame=(game,n)=>{const count=Math.ceil(n*7.2-1e-7)-Math.ceil((n-1)*7.2-1e-7);for(let i=0;i<count;i++)game.update(1/120)};
 import assert from 'node:assert/strict';
-for(const [room,seed,x,hit,out] of [[56,12452,6,33,6],[56,12452,40,30,32],[57,33045,6,38,14]]){
+for(const [room,seed,x,hit,out] of [[56,12452,6,33,6],[56,12452,40,30,32],[57,33045,6,38,14],[57,26940,6,31,14]]){
   const g=new Game(1,null,seed);g.enter(room,KX(6));g.run.seed=seed;
   for(let n=1;n<=hit;n++){
     if(n===14)g.p.x=KX(x);

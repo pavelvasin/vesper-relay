@@ -213,7 +213,14 @@ function drone(){
   assert(id()===107?g.done('cap'):g.room.droneId?g.has(g.room.item):g.done(g.room.device));
 }
 function clearSweeps(){
-  ready();down('fork');until(()=>g.crossfire.every(b=>b.stopped));up('fork');ready()
+  assert(g.has(5));form(2);walk(318);ready();tap('scout');
+  const d=g.drone;
+  assert(d?.task);
+  press('up',()=>d.y<=436-52*2.2);press('right',()=>d.returning);
+  assert(g.crossfire.every(b=>b.stopped));
+  press('left',()=>d.x<d.target[0]-54);
+  press('down',()=>d.y>=d.target[1]);
+  press('right',()=>!g.drone);ready()
 }
 function transit(){
   const r=g.room;
@@ -223,7 +230,7 @@ function transit(){
       walk(h[1]-74);until(()=>g.hazard(h)>.44&&g.hazard(h)<.48);walk(h[1]+64)
     }
   }
-  if(g.crossfire){form(1);walk(328);clearSweeps()}
+  if(g.crossfire)clearSweeps()
   else if(r.sweep){form(1);down('right');while(id()===r.id&&p.x<980){if(!p.lock&&g.shots.some(s=>Math.abs(p.x-s.x)<185))tap('fork');step()}up('right')}
   if(r.suspended){form(1);walk(222);tap('up');ready();assert(g.has(2))}
   if([21,37,43].includes(id())){form(1);walk(({21:378,37:432,43:544})[id()]);tap('cable');ready();return}
@@ -258,13 +265,23 @@ function transit(){
   }
 }
 function nests(){
+  const repel=()=>{
+    if(!g.foes.length)return;
+    const bee=g.foes[0];
+    form(2);ready();
+    until(()=>Math.abs(bee.x-p.x)<205&&Math.abs(bee.y-p.y+110)<24);
+    face(bee.x);tap('flame');until(()=>!g.foes.includes(bee))
+  };
   const target=(index,x,direction='up')=>{
     const t=g.targets[index];
     walk(3.125*x);form(3);
-    while(t.hp){
+    for(let retry=0;t.hp;retry++){
+      if(retry>=16)fail("Could not destroy nest "+index);
+      if(retry&&(direction!=="up"||retry>=3)&&g.foes.length){repel();form(3)}
       const before=t.hp;
       ready();down('shift');tap(direction);up('shift');
-      until(()=>t.hp===before-1);
+      // Buzzy can intercept the shot or sting during the turn.
+      until(()=>t.hp<before||(!g.barrel&&!g.shots.length&&t.impact==null));
     }
   };
   until(()=>g.foes.length>0);assert.equal(g.foes.length,1);assert.equal(g.foes[0].type,'Buzzy');
@@ -280,13 +297,6 @@ function nests(){
   target(0,6);
   form(2);walk(300);until(()=>g.foes[0].x-p.x<205);ready();tap('flame');until(()=>!g.foes.length);
   assert(!g.run.cleared.includes(9));
-  const repel=()=>{
-    if(!g.foes.length)return;
-    const bee=g.foes[0];
-    form(2);ready();
-    until(()=>Math.abs(bee.x-p.x)<205&&Math.abs(bee.y-p.y+110)<24);
-    face(bee.x);tap('flame');until(()=>!g.foes.includes(bee))
-  };
   target(1,166,'nw');assert(!g.has(8));assert(g.jupiter);repel();
   target(2,199);repel();target(3,294);repel();
   assert(g.run.cleared.includes(9));assert(!g.has(8));
@@ -346,7 +356,7 @@ function back(dest){
   form(1);
   while(id()!==dest){
     if(id()===88&&p.x>770){form(1);walk(920);tap('up');ready()}
-    if(g.crossfire){form(1);clearSweeps();cross(-1);continue}
+    if(g.crossfire){form(1);cross(-1);continue}
     if(g.room.sweep){const was=id();form(1);down('left');while(id()===was){if(!p.lock&&g.shots.some(s=>Math.abs(p.x-s.x)<185))tap('fork');step()}up('left');continue}
     for(const h of g.room.risks.slice().reverse()){
       if(h[0]==='beam')form(3);
@@ -356,9 +366,10 @@ function back(dest){
   }
 }
 reach(29);lift(4);form(1);use();back(29);lift(2);reach(52);form(1);use(0,0);use(1,0);use(2,0);back(29);lift(4);form(1);use();back(29);
+lift(1);reach(33);form(1);use();ready();use();assert.equal(id(),34);
+reach(49);use();assert(g.has(5));
 lift(3);reach(67);form(1);use(2,1,0,1,0,0,0);assert(g.done('exam'));back(29);
-assert(g.has(6));lift(1);reach(33);form(1);use();ready();use();assert.equal(id(),34);
-reach(49);use();lift(4);reach(62);use();
+assert(g.has(6));lift(4);reach(62);use();
 lift(0,-1);drone();cross();lift(0);reach(70);form(1);use(0);back(29);
 lift(-1);reach(87);
 for(const [shaft,dir,first,last] of [[88,'up',97,100],[87,'down',101,105],[87,'up',92,96]]){
@@ -381,9 +392,10 @@ for(let i=0;i<13;i++){
   form(({axe:1,fork:1,jump:1,jupiter:1,cable:1,bite:2,scout:2,hypno:2,flame:2,cannon:3,torpedo:3,radar:3,shield:2})[key]);
   ready();
   if(key==='flame'){down('shift');tap('up');up('shift')}
-  else if(key==='scout'){tap(key);tap(key)}
+  else if(key==='scout'){tap(key);if(g.drone)tap(key)}
   else tap(({axe:'attack',jump:'up',bite:'attack',cannon:'attack'})[key]||key);
-  ready()
+  ready();
+  if(key==='shield')form(1)
 }
 assert(g.done('arod'));use();assert.equal(g.menu.title,'AROD-8');
 assert.equal(g.run.visits.length,130);

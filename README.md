@@ -1,8 +1,8 @@
 # Vesper Relay · Kronox
 
-**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.5.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
+**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.6.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
 
-[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.5.0)
+[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.6.0)
 
 Choose **Play Kronox** and a difficulty to start the main expedition. Kenrae has linked his mind to a machine with three bodies. Cross the wetlands, track POL4 through the city, restart the foundry and face Isaak’s trials in five pyramids. Screen numbers identify locations on the map. The first route runs **1 → 129 → 130 → 2**.
 
@@ -22,6 +22,22 @@ Some moves need KYO cartridges. The manual tracks the modules you have. Stand un
 
 In Arcade use A/D or the arrows to move, Space to jump, J to attack, Shift to dash and E for the scout. The form order there is Cyborg, Tank, Dino. See the Arcade manual for remapping.
 
+## Changes in 3.6
+
+**008 and 009** · Face the bees as Dino and breathe fire with **Shift + ↑**. Switch to Tank and move beneath a hive. When its sights turn turquoise, fire with **Shift + ↑**. Each hexagon takes one hit. Bees can stop a shell. They can return while a hive survives. Destroy the second hive from the left in 009 to release Z8.
+
+**065** · Go through the hatch in 033 and download Z5 at Kafka in 048. From the left side of 065, launch Cyberstyx with **2** then **V**. Fly between the two charges to the switch on the right wall. Return behind Dino and dock at the tail. On the way back from 066, touch the switch with your robot.
+
+**128** · AROD-7 shortens the response window after each accepted signal. After using the shield, switch to Cyborg or Tank to continue. Z99 slows the console to a quarter of its normal rate.
+
+ALOG 11 now scans the pilot and confirms saves. The hives, terminals, lift, boots, valves, Polyglot, doors, launch pads and final core have new [illustrations](ART.md#alog-and-hives).
+
+### Verification in 3.6
+
+The tests compare 1,537 controlled encounters with a locally supplied DOS copy. They cover 547,689 frames with a stationary Cyborg, restoring health each frame to isolate damage, movement and random events. The 065 switch was checked in both directions. The final sequence was checked through all 13 responses with and without Z99.
+
+The route test carries one random stream through 165 visits to 130 rooms, including backtracking. The order and durations come from a keyboard playthrough. All 37,471 draws matched the DOS reference by frame, limit and value. The comparison uses controlled entries and positions. Full keyboard playthroughs verify completion in this edition. Neither check establishes frame parity for an uninterrupted DOS run with the same inputs.
+
 ## Changes in 3.5
 
 **Screen 002** · Step down from the ledge, press **2** for Dino and face Gromx. Stand on the amber mark. When it turns turquoise, hold **Space**. Two bites deal four damage each against six HP. If Gromx is under the jaws, step back and turn. **B** strikes behind you. Tank rounds bounce off the armor. The axe and fork pass over the creature on level ground.
@@ -34,9 +50,7 @@ A hit can interrupt a transformation request. Once the change starts, the body l
 
 The comparison used a locally supplied DOS copy running in a compatible interpreter. The release includes only new artwork, the game and regression checks. The opening route **1 → 129 → 130 → 2 → 3** reproduced 1,145 successive random draws without resetting the seed. Keyboard inputs were timed for each engine. The route finished with 86 HP and 170 points.
 
-In room 065, two charges cross the corridor at different heights. Stop just outside their paths and hold **F** as Cyborg to parry both. Their six-frame cycle and contact damage follow the DOS observations. The parry is retained from Vesper Relay and has not been verified in DOS.
-
-Two linked tests check 5,392 and 11,673 random draws across all 130 room entrances, through simulation frames 32 and 64 respectively. Starting positions and health are controlled. The generator carries its state across the room boundaries. We also compared 2,940 transformation scenarios and 240 longer sequences on nine arenas, plus 2,464 discharge and projectile combinations on 125. The full campaign tests below demonstrate completion in this edition. Longer encounters, movement at screen edges and the exact order of random events over a whole DOS playthrough can still differ.
+Two linked tests check 5,492 and 11,758 random draws across all 130 room entrances, through simulation frames 32 and 64 respectively. Starting positions and health are controlled. The generator carries its state across the room boundaries. We also compared 2,940 transformation scenarios and 240 longer sequences on nine arenas, plus 2,464 discharge and projectile combinations on 125. The full campaign tests below demonstrate completion in this edition. Longer encounters, movement at screen edges and the exact order of random events over a whole DOS playthrough can still differ.
 
 ## Changes in 3.4
 
@@ -94,6 +108,14 @@ node tests/impact.mjs
 node tests/motion.mjs
 node tests/crossfire.mjs
 node tests/entries.mjs
+node tests/route-stream.mjs
+node tests/extended.mjs
+node tests/guards.mjs
+node tests/zombie.mjs
+node tests/sentries.mjs
+node tests/switch.mjs
+node tests/loft.mjs
+node tests/finale.mjs
 node tests/djabame.mjs
 node tests/grom.mjs
 node tests/wings.mjs

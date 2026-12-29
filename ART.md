@@ -1,6 +1,6 @@
 # Art direction
 
-The four background paintings, four character sheets, five environment sheets and the KYO sheet were generated with the built-in OpenAI image generation tool. The environment layout, effects, scarf, rigging, mechanical links, wordmark and Mac icon are drawn in code.
+The four background paintings, four character sheets, five environment sheets, the KYO sheet, ALOG, hives and equipment sheet were generated with the built-in OpenAI image generation tool. The environment layout, effects, scarf, rigging, mechanical links, wordmark and Mac icon are drawn in code.
 
 ## KYO cartridges
 
@@ -46,3 +46,29 @@ The gigantic Sunken Gardens under the mountains. A half-flooded vast gorgeous ca
 ### assets/tower.png
 
 The Storm Crown, the roof of an ancient alien communications tower high above a dark sea of clouds. Red-orange lightning striking distant ruined needle spires, fragments of imposing broken concentric metal halo rings suspended vertically in a purple indigo twilight sky. A dramatic fiery solar eclipse, black disk with a very thin glowing vermilion halo behind one of the distant spires. Stunning orange saffron twilight lighting up the mist on the horizon. Distant misty elegant art deco ribbed fluted machinery like an ancient satellite dish, several tiny floating islands with long cables. Ominous, apocalyptic and sublime. Violet-blue and flame red.
+
+## ALOG and hives
+
+The [ALOG 11 station](assets/alog.png), [hive](assets/hive.png) and [equipment sheet](assets/rig.png) are transparent ImageGen paintings. The game draws the charging beams, target markers, live readouts and moving parts separately. Changing the visual effects does not consume a gameplay draw.
+
+### ALOG 11
+
+```text
+Paint a single exceptional high-resolution 2D game prop sprite for a hand-painted sci-fi side scroller. TRANSPARENT background, landscape 2:1 silhouette. One ALOG save station, a hovering medical docking machine like a ceremonial mechanical manta ray with a powerful chunky horizontal crescent silhouette. Seen exactly head-on, symmetric, slight view of the underside. Thick curved overlapping warm ivory enamel titanium armor plates with dark worn edges and orange-red rescue stripes on both swept upswing fins, teal blue shadows, tiny gold fasteners, copper tubing, intricate dark gunmetal exposed mechanical understructure. Central LARGE luminous mint-turquoise round glass energy core with a bold white medical plus floating inside the glass, metal iris rings around it. Two tapering articulated short claw assemblies curve DOWN from the two outer ends and inward, tips ending in bright cyan rectangular down-facing emitter lenses. Small orange beacons. A few short tightly bundled looping black and copper hoses, deliberate elegant futuristic industrial design. A single machine with a visually readable strong silhouette, dense high contrast clean painted facets, crisp ink rim edges, beautiful illustrated fantasy game AAA concept art quality, warm sun hitting upper left edges, soft turquoise rim bounce below. At 250px width it must look iconic and luxurious. Fill 94% of canvas width. Leave small safe padding all around, neither edge cropped. No lettering, no typography, no numbers, no watermark. No scene, characters, ground, drop shadow, fog, long light rays, particles, platform or background. True alpha outside machine.
+```
+
+### Hive
+
+```text
+Create a single, isolated hanging alien hornet hive game sprite. True TRANSPARENT background. Square canvas, one whole object floating with 4% transparent margin. It is a beautiful biomechanical egg-shaped wasp nest for a 2D jungle science fiction side-scroller. A compact, sinister pod seen straight-on, almost as wide as tall, like a pinecone woven of overlapping sharp glossy dark cranberry, burnt orange and aubergine chitin armor with tiny gold edge lights. Its center opens onto a brilliant orange translucent glowing amber honeycomb with a cluster of five large luminous hexagonal cells surrounding one ominous central dark hollow brood exit. Two short curved golden wasp tusks taper downward at the base. A short strong knotted woody growth at the apex where it will attach to a hanging vine. Crisp, beautiful painterly illustrative game concept art like the work of an expert traditional sci-fi fantasy concept artist. Subtle cyan rim light on the left against warm gold highlights upper right. The bold contrast and silhouette must instantly read at small 65 pixel size. No bugs, no background, no floating particles, no ground, no shadow cast outside the pod, no labels, no text, no logo, no UI.
+```
+
+### City, foundry and pyramid equipment
+
+```text
+A premium production sprite sheet of NINE isolated, gorgeously illustrated sci-fi platformer game props, square canvas transparent PNG. Precise regular 3 columns by 3 rows, each independent object horizontal and vertical centered in its own square, clear transparent gutters, NOTHING touching or crossing between cells, NOTHING clipped. NO letters, words or numbers anywhere. Orthographic front view, same scale in their cells, fill 84 percent cell. Strong contrast rich saturated colors, hand-painted sci fi action adventure concept art, crisp ink rims and volumes, bright teal edge light with warm ivory highlights on old worn enamel titanium armor with red-orange rescue stripes, dents and dark scratches, gold rivets, deep dark gunmetal joints, exposed copper cable bundles, small turquoise luminous lenses. Sophisticated antique futuristic industrial aesthetic. Professional exquisite detailed AAA game art. These silhouettes must read instantly at 100 pixels. No ground or shadows outside objects.
+TOP ROW from left: 1. a freestanding computer terminal, big wide blank black inset horizontal screen in an ivory case on thick mechanical pedestal and base, orange key rows. 2. Massive very dark circular red-orange SIX SPOKE handwheel valve with a gold central hub in perfect front view, brass metal fittings, no pipes. 3. A horizontal rectangular indestructible steel shutter panel, orange segmented armor and large round steel mechanical lock at center, front view.
+MIDDLE ROW from left: 4. Tiny retro science-fiction jellyfish-shaped floating ivory robot with ONE large round turquoise glass optical eye, a little antenna, several curved articulated tentacles, orange accents. 5. ONE empty industrial elevator doorway a great metal arch with open black interior, a few inset glowing side lights, pistons to sides, platform across bottom. 6. Pair of bulky white red futuristic rocket boots with tiny brilliant blue exhaust nozzles, side view.
+BOTTOM ROW from left: 7. Wide squat circular futuristic floor teleporter platform perspective from just slightly above so it looks like a wide ellipse, concentric rings of turquoise lights. 8. Circular front view metallic electromagnet disc with bright amber glass orange core flanked by two electric prongs, elaborate copper coils. 9. A giant menacing evil cybernetic supercomputer core, big dark metal circular armored sphere with concentric black iris around intensely red luminous single central surveillance eye, numerous looping thick cables radiating from back within the square, red and black spiky silhouette.
+No scene, no borders, no background, no typography, no grid lines. 3x3, orthogonal, consistent spacing.
+```

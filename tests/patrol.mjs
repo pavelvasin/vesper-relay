@@ -65,3 +65,15 @@ for(let i=0;i<12;i++){
  g.exit(1);assert.equal(g.room.id,29)
 }
 console.log('12 shielded scout missions completed with keyboard controls');
+
+// At point blank the first step is safe. From column 222 the next
+// projectile covers Cyborg centres 283..304 on its second step.
+for(const [x,hit] of [[282,0],[283,52],[304,52],[305,53]]){
+  const g=load(71,1);g.run.seed=46877;
+  for(let frame=1;frame<=55;frame++){
+    if(frame===50)g.p.x=KX(x);
+    g.p.hp=200;
+    while(g.age<frame*.06-1e-8)g.update(1/120);
+    assert.equal(g.p.hp,frame===hit?97:200,'POL4 '+x+' / '+frame)
+  }
+}

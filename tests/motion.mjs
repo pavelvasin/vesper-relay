@@ -37,7 +37,7 @@ for(const form of [1,2,3]){
 }
 {
   const g=new Game();g.p.form=3;g.enter(9,X(115));g.p.dir=1;
-  const fire=()=>{g.key('shift',true);tap(g,'up');g.key('shift',false);run(g,47)};
+  const fire=()=>{g.key('shift',true);tap(g,'up');g.key('shift',false);run(g,94)};
   fire();assert.equal(g.targets[1].hp,1);assert(!g.jupiter&&!g.has(8));
   g.p.x=X(169);fire();assert.equal(g.targets[1].hp,1);
   g.p.x=X(115);fire();assert(g.jupiter);assert(!g.has(8));

@@ -163,6 +163,9 @@ function atmosphere(g){
   Terrain.air(c,arcadeScene,f,g.cam*.38);c.restore()
 }
 function checkpoint(x,on,portal=false){
+  if(!portal){
+    Instruments.station(c,x,ground-268,ground,203,t,on,Infinity,true);return
+  }
   c.save();c.translate(x,ground);
   const col=portal?'#ffbd63':on?cyan:'#effaf4';
   if(portal){

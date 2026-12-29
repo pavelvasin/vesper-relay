@@ -75,7 +75,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
             if(tick%60===0)KPaint.draw(fight)
         }
         if(!fight.run.cleared.includes(2)||fight.run.score!==20)throw Error('First burrow');
-        for(const room of [129,130,7,9,34,71,74,75,118,126]){
+        for(const room of [129,130,6,7,8,9,34,46,48,54,65,71,74,75,108,112,118,126,128]){
             expedition.enter(room,236);
             const seed=expedition.run.seed;
             KPaint.draw(expedition);
