@@ -30,25 +30,26 @@ function kHandbook(tab){
       ['↑ / Shift + ↑',T('Leap forward as Cyborg','Прыжок Киборга вперёд')],
       ['Esc',T('Back or pause','Назад или пауза')]
     ];
-    copy=keys.map(([a,b])=>'<div class="row"><span>'+b+'</span><b>'+a+'</b></div>').join('')+'<p>'+T('Face right and hold Shift. Q / W give Jupiter / cable or hypnosis / scout. Z / C give fork / console, shield / tail or X44 / radar. Cyborg uses ← for axe and → for punch. Facing left reverses each pair. Shift + ↓ cycles forms.','Лицом вправо зажми Shift. Q / W дают «Юпитер» и трос либо гипноз и разведчика. Z / C дают вилку и пульт, щит и хвост или X44 и радар. У Киборга ← топор, → кулак. Лицом влево все пары меняются местами. Shift + ↓ меняет форму.')+'</p>'
+    copy=keys.map(([a,b])=>'<div class="row"><span>'+b+'</span><b>'+a+'</b></div>').join('')+'<p>'+T('Face right and hold Shift. Q / W give cable / Jupiter or scout / hypnosis. Z / C give console / fork, tail / shield or radar / X44. Cyborg uses ← for punch and → for axe. Facing left or installing Z41 reverses each pair. Shift + ↓ cycles forms.','Лицом вправо зажми Shift. Q / W дают трос и «Юпитер» либо разведчика и гипноз. Z / C дают пульт и вилку, хвост и щит или радар и X44. У Киборга ← кулак, → топор. Поворот влево и установка Z41 меняют пары местами. Shift + ↓ меняет форму.')+'</p>'
   }
   if(tab===1){
     const notes=T([
-      '↑ jumps. Hold and release ↑ to charge space boots. P punches, F extends the fork. After Z1, Space swings the axe. Deflect incoming rounds at close range. G latches the magnetic cable onto an overhead rail. J releases Jupiter Alpha. E connects to consoles and ALOG.',
-      'Space lunges forward. Hold Shift + ↑ for fire or B to ignite the tail behind you. V deploys Cyberstyx. Fly with arrows, discharge with Space, recall with V. In blind pipes high tones mean up, low tones down. S raises Globos before launch or a form change. H fires Bio-Hypnotix.',
-      'Shift and a direction aim in five positions. R launches an X44. T scans for POL4 with radar Z21. With Z35 and Z41, the hull is insulated from flames and arc fields.'
+      '↑ jumps. Jump into the boots, steer with ← → and pulse Space for thrust. P punches, F extends the fork. After Z1, Space swings the axe. Deflect incoming rounds at close range. G latches the magnetic cable onto an overhead rail. J releases Jupiter Alpha. E connects to consoles and ALOG.',
+      'Space lunges forward. Hold Shift + ↑ for fire or B to ignite the tail behind you. V deploys Cyberstyx. Use the arrows. Touch switches and fly back to Dino. Outside missions, Space discharges and V recalls. In blind pipes high tones mean up, low tones down. S raises Globos before launch or a form change. H fires Bio-Hypnotix.',
+      'Shift and a direction aim in five positions. R launches an X44. T scans for POL4 with radar Z21. Z41 swaps left and right, including diagonals. Use Shift + ↑ for a vertical shot.'
     ],[
-      '↑ — прыжок. В космоботинках зажми ↑ и отпусти для прыжка. P — кулак. F — вилка. После Z1 пробелом бей топором. Вблизи можно сбивать снаряды. G цепляет магнитный трос за балку. J активирует «Юпитер Альфа». E подключает к пультам и ALOG.',
-      'Пробел — выпад с укусом. Shift + ↑ — огненное дыхание, B — выстрел из хвоста. V выпускает Киберстикса. Стрелки для полёта, пробел для разряда, V для возврата. В глухих трубах высокий тон ведёт вверх, низкий вниз. S включает щит перед запуском или сменой формы. H — биогипноз.',
-      'Shift с направлением задаёт одно из пяти положений пушки. R — торпеда X44, T включает радар ПОЛ4 с модулем Z21. Модули Z35 и Z41 защищают корпус от огня и электрических полей.'
+      '↑ — прыжок. Прыгни к ботинкам, управляй стрелками ← → и нажимай пробел для тяги. P — кулак. F — вилка. После Z1 пробелом бей топором. Вблизи можно сбивать снаряды. G цепляет магнитный трос за балку. J активирует «Юпитер Альфа». E подключает к пультам и ALOG.',
+      'Пробел — выпад с укусом. Shift + ↑ — огненное дыхание, B — выстрел из хвоста. V выпускает Киберстикса. Управляй стрелками. Коснись датчика и вернись к Дино. Вне заданий пробел даёт разряд, V возвращает. В глухих трубах высокий тон ведёт вверх, низкий вниз. S включает щит перед запуском или сменой формы. H — биогипноз.',
+      'Shift с направлением задаёт одно из пяти положений пушки. R — торпеда X44, T включает радар ПОЛ4 с модулем Z21. Z41 меняет лево и право, включая диагонали. Shift + ↑ стреляет вертикально.'
     ]);
     copy=notes.map((n,i)=>'<div class="k-model"><canvas width="510" height="376" data-machine="'+(i+1)+'"></canvas><div><b>0'+(i+1)+' &nbsp; '+MachineNames()[i]+'</b><p>'+n+'</p></div></div>').join('')
   }
   if(tab===2){
     copy=Object.entries(KYO).map(([id,title])=>'<div class="row"><b>'+((state==='kronox'&&expedition.has(+id))?'✓ ':'')+'Z'+id+'</b><span>'+T(...title)+'</span></div>').join('');
-    copy+='<p>'+T('WX01 installs four modules. Use T in Tank form for the Z21 patrol scan. Z35 insulates Tank against flames, Z41 protects Tank against electrical barriers and Z64 displays the scout’s acoustic navigation cues.','WX01 устанавливает четыре модуля. Для поиска ПОЛ4 включи Z21 клавишей T в форме Танка, Z35 защищает Танк от пламени, Z41 проводит Танк сквозь электрические поля, Z64 отображает звуковые подсказки разведчика.')+'</p>'
+    copy+='<p>'+T('WX01 installs four modules. Use T in Tank form for the Z21 patrol scan. Check after returning to the lift. Z41 reverses horizontal controls on the three bodies. Cyberstyx keeps normal controls. Z64 reveals the scout inside the pipe.','WX01 устанавливает четыре модуля. Для поиска ПОЛ4 включи Z21 клавишей T в форме Танка. Повтори проверку после возвращения в лифт. Z41 меняет местами лево и право у трёх форм. У разведчика управление обычное. Z64 показывает его внутри трубы.')+'</p>'
   }
   if(tab===3)copy='<h2>AROD-7</h2><p>'+T('Isaak built a governor to protect distant settlers. When the machine turned on them, Kenrae volunteered to pilot a shapeshifting body on Kronox. His first objective is the city beyond the Sakaspa gate. Search the wreck for equipment.','Исаак создал машину для защиты далёких колоний. Когда она выступила против людей, Кенрай вызвался управлять боевым трансформером на Кроноксе. Сначала нужно добраться до города за воротами Сакас-па. Ищи снаряжение среди обломков.')+'</p><h2>ALOG 11</h2><p>'+T('In Cyborg form, stand beneath the hovering module and press E. This restores power and saves the expedition on this device. When a room branches, use the lift or stand by the shaft and press ↑ or ↓. In the foundry, check the air lock with E. The four pairs M, A, B and C each have two wheels. A filled circle means open. For visual piano cues, mute the sound.','Встань Киборгом под парящим модулем и нажми E. Запас энергии восстановится, а игра сохранится на этом устройстве. На развилках пользуйся лифтом или встань у шахты и нажми ↑ или ↓. На заводе проверь пневмозатвор клавишей E. В каждой паре M, A, B и C по два вентиля. Закрашенный кружок означает «открыто». Для световых подсказок на пианино отключи звук.')+'</p>';
+  if(tab===3)copy+='<h2>POL4</h2><p>'+T('Floor 1 has Kafka and Z5. A perfect exam on 3 allows a Z6 download. On 4, switch on the stomach and apply. Go left on floor 0, raise Globos and fly to the upper left switch. Wait for POL4 to fall through the floor.', 'На этаже 1 у Кафки есть Z5. Сдай экзамен без ошибок на этаже 3 и загрузи Z6. На этаже 4 включи зал-желудок и примени настройки. Выйди влево на этаже 0, включи «Глобос» и лети к левому верхнему выключателю. Дождись падения ПОЛ4.')+'</p>';
   return '<div class="tabs">'+nav+'</div><div class="manual">'+copy+'</div>'
 }
 function kKey(e,down){
@@ -67,12 +68,12 @@ function kHUD(){
     if(command==='home')return exitToMenu();
     return kStart(v.run.level,command==='load'?KSave():null)
   }
-  const mask=[f,pref.lang,pref.mute,v.drone?1:0,v.run.gear.length].join('/');
+  const mask=[f,pref.lang,pref.mute,v.drone?.task?2:v.drone?1:0,v.run.gear.length].join('/');
   if(mask!==kSignature){
     kSignature=mask;
     put('k-head',square('guide',l.guide,'book')+square('mute',T('Sound','Звук'),pref.mute?'mute':'sound')+square('full',T('Fullscreen','Во весь экран'),'full')+square('pause',l.pause,'pause'));
     const forms=MachineNames().map((n,i)=>btn('km'+(i+1),'<b>'+(i+1)+'</b>'+formIcon([0,2,1][i])+n,'','',f===i+1?'picked':'')).join('');
-    const acts=v.drone?['← ↑ ↓ →','Space · 007','V']:f===1?['↑ '+T('Jump','Прыжок'),'F '+T('Fork','Вилка'),v.has(8)?'J • Z8':v.has(2)?'G • Z2':T('Space','Пробел')]:f===2?['Shift + ↑','B',v.has(5)?'V • 007':'Space',...(v.has(6)?['S • Z6']:[]),...(v.has(7)?['H • Z7']:[])]:['Shift + ↗','R • X44',v.has(21)?'T • Z21':'Space'];
+    const acts=v.drone?.task?['← ↑ ↓ →',T('Touch sensor • dock','К датчику и назад')]:v.drone?['← ↑ ↓ →','Space · 007','V']:f===1?['↑ '+T('Jump','Прыжок'),'F '+T('Fork','Вилка'),v.has(8)?'J • Z8':v.has(2)?'G • Z2':T('Space','Пробел')]:f===2?['Shift + ↑','B',v.has(5)?'V • 007':'Space',...(v.has(6)?['S • Z6']:[]),...(v.has(7)?['H • Z7']:[])]:[v.has(41)?'Shift + ↖':'Shift + ↗','R • X44',v.has(21)?'T • Z21':'Space'];
     put('k-bar','<div>'+forms+'</div><span>'+acts.join(' &nbsp; · &nbsp; ')+'</span>'+btn('k-use','E &nbsp; '+T('Use','Применить')))
   }
   if(sel!==kPanel||(!sel&&!$('k-overlay').hidden)){

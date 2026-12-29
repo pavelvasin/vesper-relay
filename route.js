@@ -1,6 +1,88 @@
 'use strict';
 // Native screen graph. IDs refer to places, never to the order of play.
 // The four non-horizontal passages are modelled independently of the lift.
+// The horizontal scale is 320 units across. Heights are measured up from the stage base.
+// Each pair is [first column, elevation], and a null elevation is a void.
+// Adjacent collision boxes are merged into walkable runs. Roofs are independent.
+const KX=x=>x*3.125, KZ=z=>436-(z<0?.61:2.2)*z;
+const KGround=(room,x)=>room.decks.find(([l,r])=>x>=l&&x<r)?.[2]??625;
+function shapeKronox(rooms){
+  const areas={};
+  function floor(ids,...profile){for(const id of ids)areas[id]=profile}
+  floor([1,9,18],24);
+  floor([2],24,120,16);floor([6],16,134,24,198,16);
+  floor([7],16,20,8,40,0,60,-8,70,-16,80,-24,100,-32,120,-40,140,-48,220,-32,230,-24,240,-16,250,-8,260,0,280,8,300,16);
+  floor([8],16,136,24);floor([10],24,56,16);
+  floor([12,17],16,296,24);
+  floor([13],24,120,null,232,24);floor([14],24,9,null,134,24,198,null,296,24);
+  floor([15],24,76,null,236,24);floor([16],24,25,16);
+  floor([19],24,26,16,134,24,198,16,248,24);
+  floor([20],24,120,4);floor([21],4,175,61);
+  floor([22],61,100,32);floor([23],32,111,null,117,74);
+  floor([24],74,136,9);floor([25],9);
+  floor([34],null,95,60,275,52,299,44);floor([35],44);
+  floor([36],44,77,2);floor([37],2,196,81);floor([38],81,55,2,263,46);
+  floor([39],46,55,38);floor([40],38,22,30);
+  floor([41],30,117,2);floor([42],2);floor([43],2,215,98);floor([44],98,12,2);
+  floor([45],61,88,null,167,36);floor([46],36,56,null,119,59,232,null,279,45);
+  floor([47],45);floor([53],21);
+  floor([54],21,40,null);floor([63],null,280,21);
+  floor([55],21,146,null,148,69);floor([56],69,72,null,184,20);
+  floor([57],20);floor([58],20,39,54,120,20,199,83,280,20);
+  floor([59],20,120,null,259,86);floor([60],86,40,null,119,35);
+  floor([74],13,232,71);floor([75],71,102,28,209,76);
+  floor([76],76,37,19,95,50,136,77,206,6,256,95);floor([77],95,110,13);
+  floor([80],13,136,43,208,13);
+  floor([82],13,119,38,168,13,216,102);
+  floor([83],102,137,13,202,39);floor([84],39);
+  floor([85],39,16,13,296,36);floor([86],36,58,13,186,36,266,13);
+  floor([87],13,94,42);floor([88],42,243,13);
+  floor([92,97],39,36,65,202,39);floor([101],39,68,65,234,39);
+  floor([110],13,107,39);floor([129],24,72,16);floor([130],16,88,24);
+  const roofs={
+    8:[[144,320,118,146]],9:[[0,320,118,146]],10:[[128,320,140,154]],11:[[0,240,139,158]],
+    15:[[182,320,145,160]],16:[[0,128,145,159]],22:[[248,320,153,160]],23:[[0,260,153,160]],
+    24:[[177,320,90,95]],25:[[0,320,90,95]],29:[[0,320,151,160]],33:[[115,205,119,157]],
+    34:[[0,320,146,160]],35:[[0,320,146,160]],36:[[0,146,146,160],[146,320,83,160]],
+    37:[[0,85,81,156],[85,320,158,160]],38:[[0,320,158,160]],
+    39:[[0,14,156,159],[14,47,140,160],[47,85,125,160],[85,263,112,160],[263,320,90,160]],
+    40:[[0,320,90,160]],41:[[0,54,98,147],[54,150,158,160],[150,320,67,84]],
+    42:[[0,45,71,84],[45,320,72,76],[213,308,80,160]],
+    43:[[0,27,77,160],[27,169,77,83]],44:[[124,320,75,160]],
+    72:[[34,302,151,160]],74:[[65,320,151,160]],75:[[0,320,151,160]],76:[[0,150,151,160]],
+    108:[[259,320,121,131]],109:[[0,320,121,131]],110:[[0,320,121,131]]
+  };
+  for(let id=101;id<=105;id++)roofs[id]=[[0,320,147,160]];
+  for(const r of Object.values(rooms)){
+    const id=r.id,p=areas[id]||[id>=111&&id<=128?7:id>=92&&id<=105?39:id>=72&&id<=110?13:16];
+    r.decks=[];r.holes=[];r.ledges=[];delete r.steps;delete r.ceiling;
+    for(let i=0;i<p.length;i+=2){
+      const x=KX(p[i-1]||0),end=KX(p[i+1]||320);
+      if(p[i]==null)r.holes.push([x,end]);
+      else r.decks.push([x,end,KZ(p[i]+1)-(r.id===7?38:0)])
+    }
+    for(const [l,b,z,top] of roofs[id]||[])r.ledges.push([KX(l),KX(b),KZ(z),KZ(top)]);
+    if(id!==59)delete r.platform;
+  }
+  // The submerged bed has collision, but the Mutant cannot breathe there.
+  rooms[7].water=[KX(140),KX(220),KZ(-47)-38];
+  rooms[59].platform=3.84;
+  // The spring, the first pair of hydraulic controls and the launch zones are separate.
+  rooms[82].x=KX(143);
+  rooms[74].x=KX(96);rooms[107].x=KX(194);
+  rooms[74].launch=[69,144];rooms[107].launch=[182,206];
+  for(const [id,vents] of [[72,[143,235]],[77,[159,255]],[86,[95,159,287]]])
+    rooms[id].risks=vents.map(x=>['fire',KX(x),18*.06,0]);
+  rooms[91].x=KX(256);
+  rooms[106].x=KX(190);
+}
+// Guide rails of the blind pipe in local coordinates [left,right,bottom,top].
+const KDuct=[[63,113,99,102],[63,113,80,83],[110,113,102,169],[109,136,155,159],
+ [135,169,70,159],[103,113,53,80],[111,198,50,53],[194,204,50,84],
+ [197,244,81,84],[160,214,100,169],[208,237,155,159],[236,239,130,169],
+ [236,270,83,114],[265,300,82,85],[239,303,130,133],[294,303,101,130],[172,211,-10,52]];
+
+
 const Atlas=(()=>{
   const rooms={};
   const route=(ids,zone)=>{
@@ -32,9 +114,7 @@ const Atlas=(()=>{
     }
   };
   const station=x=>({device:'alog',x});
-  const gap=(l,r)=>({holes:[[l,r]]});
   const beam=(x,period,offset=0)=>['beam',x,period,offset];
-  const flame=(x,period,offset=0)=>['fire',x,period,offset];
   const press=(x,period,offset=0)=>['press',x,period,offset];
   const item=(num,x)=>({item:num,x});
   scene(1,'Landing site','Место высадки',{x:193});
@@ -45,25 +125,25 @@ const Atlas=(()=>{
   scene(4,'The canopy','Кроны деревьев',{},'Gromlo');
   scene(5,'Four shadows','Четыре тени',{},'Gromlo*4');
   scene(6,'Shelter in the reeds','Укрытие в камышах',station(500));
-  scene(7,'Drowned trail','Затопленная тропа',gap(288,593));
-  scene(8,'Pollinators','Опылители',{ledges:[[675,975,235]]},'Buzzy');
-  scene(9,'Under the gantry','Под эстакадой',{ledges:[[45,925,205]]},'Buzzy*4');
-  scene(10,'Imperial wreck','Обломки фрегата',{ledges:[[434,982,204]]});
-  scene(11,'Magnetic coupler','Магнитный захват',{...item(2,397),suspended:true,ledges:[[0,730,176]]});
+  scene(7,'Drowned trail','Затопленная тропа',{});
+  scene(8,'Pollinators','Опылители',{},'Buzzy');
+  scene(9,'Under the gantry','Под эстакадой',{},'Buzzy*4');
+  scene(10,'Imperial wreck','Обломки фрегата',{});
+  scene(11,'Magnetic coupler','Магнитный захват',{...item(2,397),suspended:true});
   scene(12,'The hunter','Охотник',{},'Khoelmos');
-  scene(13,'Sinking roots','Зыбкие корни',{...gap(351,678)});
-  scene(14,'Deep water','Глубокая вода',{holes:[[98,395],[553,843]]});
-  scene(15,'The broken frame','Разлом',{...gap(230,725),cable:true,ledges:[[660,1000,155]]});
-  scene(16,'Burrow colony','Колония',{ledges:[[0,381,220]]},'Gromx*3');
+  scene(13,'Sinking roots','Зыбкие корни',{});
+  scene(14,'Deep water','Глубокая вода',{});
+  scene(15,'The broken frame','Разлом',{cable:true});
+  scene(16,'Burrow colony','Колония',{},'Gromx*3');
   scene(17,'Hunting party','Облава',{},'Gromlo Gromx Gromlo Gromx Gromlo Gromx');
   scene(18,'The elder','Старейшина',{},'Gromalin');
   scene(19,'The last grove','Последняя роща',station(500));
   scene(20,'Tar shallows','Смоляная отмель',{mud:true},'Zlorus');
-  scene(21,'To the watchtowers','К дозорным башням',{mud:true,ledges:[[563,971,331]]},'Zlorus');
-  scene(22,'Lower sentinel','Нижний часовой',{ledges:[[0,470,296]]},'XYL4');
-  scene(23,'Ridge sentinel','Часовой на гребне',{ledges:[[0,351,295],[351,1000,208]]},'XYL5');
-  scene(24,'Crossing the viaduct','Переход по эстакаде',{ledges:[[0,704,235]]});
-  scene(25,'Sakaspa','Сакас-па',{device:'seal',x:897,ledges:[[5,982,189]],drop:3},'XYLO1');
+  scene(21,'To the watchtowers','К дозорным башням',{mud:true},'Zlorus');
+  scene(22,'Lower sentinel','Нижний часовой',{},'XYL4');
+  scene(23,'Ridge sentinel','Часовой на гребне',{},'XYL5');
+  scene(24,'Crossing the viaduct','Переход по эстакаде',{});
+  scene(25,'Sakaspa','Сакас-па',{device:'seal',x:897,drop:3},'XYLO1');
   scene(26,'City perimeter','Периметр города',{});
   scene(27,'Glass plaza','Стеклянная площадь',{},'Harp');
   scene(28,'WX01 • Utilities','WX01 • Утилиты',{device:'wx'});
@@ -75,16 +155,16 @@ const Atlas=(()=>{
   scene(34,'Carryl nest','Гнездо кэррилов',{zone:'cave'},'Carryl');
   scene(35,'Chitin gallery','Хитиновая галерея',{zone:'cave'},'Carryl*6');
   scene(36,'Blood current','Ток крови',{zone:'cave'},'Drax');
-  scene(37,'The throat','Гортань',{zone:'cave',mud:true,ceiling:285},'Drax');
+  scene(37,'The throat','Гортань',{zone:'cave',mud:true},'Drax');
   scene(38,'Parasite chamber','Логово паразитов',{zone:'cave'},'Drax*6');
   scene(39,'Chrome teeth','Хромовые зубы',{zone:'cave'},'Razor');
   scene(40,'The warrens','Подземные ходы',{zone:'cave'},'Razor*8');
-  scene(41,'Adhesion','Сцепление',{zone:'cave',mud:true,ceiling:282});
+  scene(41,'Adhesion','Сцепление',{zone:'cave',mud:true});
   scene(42,'Unmarked colony','Слепая колония',{zone:'cave',unknown:true},'Razor Carryl Drax Razor Drax Carryl');
-  scene(43,'Pressure tunnel','Тесный проход',{zone:'cave',ceiling:274});
-  scene(44,'The climb','Подъём',{zone:'cave',ceiling:278});
-  scene(45,'Sky bridge','Небесный мост',{...gap(258,508)});
-  scene(46,'High refuge','Высотное убежище',{...station(541),holes:[[174,363],[714,859]]});
+  scene(43,'Pressure tunnel','Тесный проход',{zone:'cave'});
+  scene(44,'The climb','Подъём',{zone:'cave'});
+  scene(45,'Sky bridge','Небесный мост',{});
+  scene(46,'High refuge','Высотное убежище',{...station(541)});
   scene(47,'Chic’s terrace','Терраса Чика',{},'Chic');
   scene(48,'Kafka • Scout','Кафка • Разведчик',{device:'kafka'});
   scene(49,'Return pad A','Портал возврата А',{device:'return'});
@@ -92,15 +172,15 @@ const Atlas=(()=>{
   scene(51,'Flying patrol','Воздушный патруль',{},'Rolo*6');
   scene(52,'Silmacom • Archives','Силмаком • Архив',{device:'archive'});
   scene(53,'Balcony','Балкон',station(593));
-  scene(54,'Space boots','Космоботинки',{boots:true,sky:1,holes:[[119,703]],platform:3.5});
-  scene(63,'Counterflow','Встречный поток',{boots:true,sky:-1,holes:[[226,846]],platform:3.2});
-  scene(55,'Upper quay','Верхняя пристань',{steps:[[454,972,311]]});
-  scene(56,'Bomb run','Бомбардир',{steps:[[0,231,311]],...gap(226,526)},'Blinzx');
+  scene(54,'Space boots','Космоботинки',{boots:true,sky:1});
+  scene(63,'Counterflow','Встречный поток',{boots:true,sky:-1});
+  scene(55,'Upper quay','Верхняя пристань',{});
+  scene(56,'Bomb run','Бомбардир',{},'Blinzx');
   scene(57,'Three sorties','Три вылета',{},'Blinzx*3');
-  scene(58,'Two piers','Два причала',{steps:[[0,96,317],[400,592,343],[857,1000,286]],holes:[[97,399],[593,855]]});
-  scene(59,'Transit spine','Переход',{...gap(280,734),platform:2.8,sky:1});
-  scene(60,'Harp’s runway','Полоса Харпа',{...gap(124,369)}, 'Harp');
-  scene(61,'Undo • Barrier','Отмена • Барьер',{device:'undo',x:597});
+  scene(58,'Two piers','Два причала',{});
+  scene(59,'Transit spine','Переход',{platform:2.8,sky:1});
+  scene(60,'Harp’s runway','Полоса Харпа',{}, 'Harp');
+  scene(61,'Master control','Главный пульт',{device:'master',x:597});
   scene(62,'Return pad B','Портал возврата Б',{device:'return'});
   scene(64,'The columns','Колоннада',{});
   scene(65,'Crossfire','Перекрёстный огонь',{sweep:true});
@@ -113,18 +193,18 @@ const Atlas=(()=>{
   scene(72,'Steelworks','Сталелитейный цех',{});
   scene(73,'Shoshone shift','Смена Шошонов',{},'Zombie');
   scene(74,'Bio-Hypnotix','Биогипнотикс',{...item(7,700),device:'cache',droneId:'z7'});
-  scene(75,'Steam leak','Утечка пара',{risks:[flame(468,2.6)]});
-  scene(76,'Molten lines','Расплав',{risks:[flame(325,2.9),flame(646,3,1.5)]});
-  scene(77,'Furnace mouth','Топка',{risks:[flame(327,3.5),flame(570,2.8,1.4),flame(847,3)]});
+  scene(75,'Service well','Сервисный колодец',{});
+  scene(76,'Molten lines','Расплав',{});
+  scene(77,'Furnace mouth','Топка',{});
   scene(78,'Black hole shift','Смена чёрной дыры',{},'Zombie*2');
   scene(79,'Cervax','Цервакс',{},'Cervax');
   scene(80,'Service hatch','Служебный люк',station(536));
   scene(81,'Blacky’s turret','Турель Блэки',{},'Blacky');
-  scene(82,'Coil spring','Пружина',{device:'coil',x:357,...gap(425,876)});
+  scene(82,'Coil spring','Пружина',{device:'coil',x:357});
   scene(83,'Piston hall','Поршневой зал',{risks:[press(498,2.8)]});
-  scene(84,'Condenser','Конденсатор',{risks:[flame(367,3),press(665,3.6,.9)]});
+  scene(84,'Condenser','Конденсатор',{risks:[press(665,3.6,.9)]});
   scene(85,'Polyglot','Полиглот',{device:'words',x:691});
-  scene(86,'The interlock','Блокировка',{device:'pipe',x:252});
+  scene(86,'Fire jets','Огненные форсунки',{});
   scene(87,'Manifold A','Коллектор А',{device:'branch'});
   scene(88,'Manifold B','Коллектор Б',{device:'branch'});
   scene(89,'Pressure guard','Страж давления',{},'Cervax');
@@ -146,7 +226,7 @@ const Atlas=(()=>{
   scene(105,'Air reservoir • C2','Ресивер • C2',{device:'valve',bit:7,x:144});
   scene(106,'Blind conduit','Слепой трубопровод',{device:'blind',x:226});
   scene(107,'Jupiter Alpha','Юпитер Альфа',{...item(8,520),device:'cache',droneId:'z8'});
-  scene(108,'Turbo Mutant','Турбомутант',item(99,664));
+  scene(108,'Colony gate','Ворота колонии',{device:'bulkhead',x:KX(278)});
   scene(109,'Shell patrol','Панцирный патруль',{},'Cracouzak*3');
   scene(110,'H4 • Transit','Н4 • Переход',{device:'h4'});
   scene(127,'Kheops 15000','Хеопс 15000',station(500));
@@ -165,11 +245,12 @@ const Atlas=(()=>{
   scene(123,'V • The last order','V • Последний приказ',{device:'isaak'});
   scene(124,'V • Life support','V • Жизнеобеспечение',station(500));
   scene(125,'V • Personal guard','V • Личная гвардия',{},'Skudar');
-  scene(126,'V • AROD-7','V • АРОД-7',{device:'arod'});
-  scene(128,'The throne','Трон',{device:'throne'});
+  scene(126,'V • The bubble','V • Пузырь',{device:'bubble',x:500});
+  scene(128,'V • AROD-7','V • АРОД-7',{device:'arod',x:730});
   for(const id of [78,93,98,102])rooms[id].foes=['Zombie'];
   for(const id of [36,38])rooms[id].mud=true;
   for(const id of [92,97,101])rooms[id].x=id===101?485:397;
   for(const id of [111,114,117,120,123])rooms[id].x=412;
+  shapeKronox(rooms);
   return rooms
 })();

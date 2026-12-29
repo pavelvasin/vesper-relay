@@ -1,8 +1,8 @@
 # Vesper Relay · Kronox
 
-**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.1.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
+**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.2.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
 
-[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.1.0)
+[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.2.0)
 
 Choose **Play Kronox** and a difficulty to start the main expedition. Kenrae has linked his mind to a machine with three bodies. Cross the wetlands, track POL4 through the city, restart the foundry and face Isaak’s trials in five pyramids. Screen numbers identify locations on the map. The first route runs **1 → 129 → 130 → 2**.
 
@@ -14,13 +14,21 @@ Play with a keyboard. Move with the arrows, use **E** or **Enter** at consoles, 
 
 | Form | Controls |
 | --- | --- |
-| 1 · Cyborg | ↑ jumps. Hold and release ↑ with space boots. P punches, F extends the fork, Space uses the axe after Z1, G grapples and J fires Jupiter. |
-| 2 · Dino | Space bites, Shift + ↑ breathes fire and B fires from the tail. S raises Globos, H activates Bio-Hypnotix and V deploys or recalls Cyberstyx. Use arrows to fly and Space to discharge. |
-| 3 · Tank | Space fires. Use Shift with an upper diagonal to aim above the horizon. R launches an X44. T scans the patrol with Z21. Collect the WX01 modules for the patrol radar and environmental protection. |
+| 1 · Cyborg | ↑ jumps. Jump into space boots, steer with ← → and use Space for thrust. P punches, F extends the fork, Space uses the axe after Z1, G grapples and J fires Jupiter. |
+| 2 · Dino | Space bites, Shift + ↑ breathes fire and B fires from the tail. S raises Globos, H activates Bio-Hypnotix and V deploys or recalls Cyberstyx. Fly to a switch and dock again with Dino. In free flight, Space emits a pulse. |
+| 3 · Tank | Space fires. Use Shift with an upper diagonal to aim above the horizon. R launches an X44. T scans the patrol with Z21. Z41 reverses left and right for all three bodies. The scout keeps normal controls. |
 
 Some moves need KYO cartridges. The manual tracks the modules you have. Stand under an **ALOG 11** as Cyborg and press **E** to restore power and write the expedition’s single save. The browser, offline HTML and Mac app store progress locally and may have different saves.
 
 In Arcade use A/D or the arrows to move, Space to jump, J to attack, Shift to dash and E for the scout. The form order there is Cyborg, Tank, Dino. See the Arcade manual for remapping.
+
+## Changes in 3.2
+
+The campaign uses new floor and overhead collision profiles across 130 screens. The city patrol changes location on returns to the lift. Check Z21 before leaving. Pass the exam for Z6, then use the controls on floor 4. In the stomach chamber the scout opens a pit and POL4 has to walk over it.
+
+Fly through the blind pipe in both directions. Switch bodies to shed the dispenser cap. Three torpedoes open the colony gate. The double mirrors your moves and Z41 separates the launchers. Shoot the bubble from below on screen 126 and catch Z99. In screen 128 each of the 13 signals lasts 28 counts. Z99 slows that clock by a factor of four.
+
+The simulation uses a nominal 60 ms game frame. Variable attack intervals, patrol selection, moving collisions and the final pickup of Z8 are approximations. The Spot and Temposo settings are saved, with no confirmed effect. Saves from earlier releases beyond the lift can recover missing Z21 and Z41 at load time.
 
 ## Changes in 3.1
 

@@ -2,7 +2,7 @@
 const KYO={
   1:['Battle axe','Боевой топор'],2:['Magnetic grapple','Магнитный трос'],3:['X44 torpedo','Торпеда X44'],
   5:['Cyberstyx 007','Киберстикс 007'],6:['Globos shield','Щит «Глобос»'],7:['Bio-Hypnotix','Биогипнотикс'],
-  8:['Jupiter Alpha','Юпитер Альфа'],21:['POL4 radar','Радар ПОЛ4'],35:['Fortran coolant','Охладитель Фортран'],
+  8:['Jupiter Alpha','Юпитер Альфа'],21:['POL4 radar','Радар ПОЛ4'],35:['Fortran alcohol','Спирт Фортрана'],
   41:['Bionic inverter','Бионический инвертор'],64:['Multilens','Мультилинза'],99:['Turbo Mutant','Турбомутант']
 };
 const MachineNames=()=>T(['Cyborg','Dino','Tank'],['Киборг','Дино','Танк']);
@@ -11,6 +11,20 @@ const KRank={Djabame:30,Gromx:12,Gromlo:9,Gromalin:45,Buzzy:15,Khoelmos:112,Zlor
   POL4:1000,Cervax:100,Blacky:150,Polyglot:5,Zombie:58,Robodroop:500,Cracouzak:200,Vopapiersvp:200,
   AK48:200,Sauron7:200,Boozl:200,Skudar:200,Gosby:1000,Termitator:5000,Double:250};
 const KFLOOR=399;
+// Gameplay frames normally take three 50 Hz ticks. Effects can add individual ticks.
+const FRAME=.06;
+function exposed(e){
+  const n=e.frame??0;
+  switch(e.type){
+    case 'Double':return !!e.online;
+    case 'Sauron7':return e.open>0;
+    case 'AK48':return e.reload>0;
+    case 'Gosby':return !e.phased;
+    case 'Termitator':return n>=4&&!(e.closed>0);
+    case 'Robodroop':return n%32>=12&&n%32<28;
+    default:return true
+  }
+}
 // Bit = open. Main pair, A, B and C in that order.
 function airState(n){
   const open=bit=>Boolean(n&(1<<bit));
@@ -23,15 +37,30 @@ const zoneTitle=z=>({marsh:T('Kronox wetlands','Болота Кронокса'),
 const KSave=()=>{const s=read('kronox.3',null);return s&&Atlas[s.at]?.device==='alog'&&Array.isArray(s.gear)?s:null};
 class Kronox {
   constructor(level=1,restore=null){
-    this.run=restore?structuredClone(restore):{at:1,level,gear:[],visits:[],cleared:[],done:[],floor:1,pressure:98,revision:31,
+    this.run=restore?structuredClone(restore):{at:1,level,gear:[],visits:[],cleared:[],done:[],floor:1,pressure:98,revision:32,patrolLevel:1,systems:[true,false,true,false],
       score:0,seed:Math.floor(Math.random()*0x7fffffff),playTime:0};
     if(!this.run.revision){
       this.run.revision=31;this.run.floor=[1,2,4,3,0][this.run.floor]??this.run.floor;this.run.pressure=this.done('pressure')?137:98;
       if(this.run.at===46||this.run.at===53)this.run.done=this.run.done.filter(k=>k!=='boots')
     }
+    const s=this.run;
+    if(s.revision!==32){
+      s.patrolLevel=1;s.systems=[true,this.done('trap')||this.done('open'),true,false];s.revision=32;
+      if(this.done('exam')&&!this.has(6))s.gear.push(6);
+      if(!this.done('arod'))s.gear=s.gear.filter(k=>k!==99);
+      if(s.at>=72&&s.at<=128&&(!this.has(21)||!this.has(41)))s.legacyWX=true
+    }
     this.p={form:1,x:190,y:KFLOOR,dir:1,hp:100,walk:0,guard:0,inv:0,morph:0,lock:0,stun:0,attack:0};
     this.keys=new Set();this.time=0;this.menu=null;this.message='';this.until=0;
     this.enter(this.run.at,restore?Atlas[this.run.at].x:185);
+    if(s.legacyWX&&(!this.has(21)||!this.has(41))){
+      const install=()=>{
+        for(const n of [21,41])if(!this.has(n))this.acquire(n);
+        delete s.legacyWX
+      };
+      this.panel('WX01',T('Older save beyond the lift. Install missing Z21 and Z41 for the pyramids? Z41 reverses horizontal controls.','Старое сохранение за лифтом. Загрузить недостающие Z21 и Z41 для пирамид? Z41 инвертирует управление по горизонтали.'),
+        [[T('Install','Загрузить'),install],[T('Skip','Пропустить'),null]])
+    }
   }
   has(k){return this.run.gear.includes(k)}
   done(k){return this.run.done.includes(k)}
@@ -40,12 +69,13 @@ class Kronox {
   nextRandom(n){this.run.seed=(Math.imul(1664525,this.run.seed)+1013904223)>>>0;return Math.floor(n*this.run.seed/4294967296)}
   acquire(k){
     if(!this.has(k)){this.run.gear.push(k);this.run.score+=100;sound.play('get')}
-    this.tell('KYO Z'+k+'  ·  '+T(...KYO[k]))
+    this.tell('KYO Z'+k+'  ·  '+T(...KYO[k])+(k===41?T(' • Left and right reversed',' • Вправо и влево поменялись местами'):''))
   }
   enter(id,x){
     const r=this.room=Atlas[id],s=this.run,p=this.p;
     if(!s.visits.includes(id))s.visits.push(id);
     this.age=0;this.dropX=r.drop&&s.cleared.includes(id)?640:null;this.shots=[];this.sparks=[];this.mode=null;this.drone=null;this.menu=null;
+    this.vents=new Map();
     this.message='';this.until=0;this.lastAction='';this.arrow=0;
     Object.assign(p,{x,y:KFLOOR,vy:0,vx:0,air:false,move:0,attack:0,stun:0,lock:0,swing:null,inv:.7,guard:0});
     this.pack=s.cleared.includes(id)?[]:[...r.foes];this.foes=[];this.spawnWait=0;
@@ -53,10 +83,22 @@ class Kronox {
     if(id===1)this.tell(T('Kenrae online. Reach the city beyond the marsh.','Кенрай на связи. За болотами нас ждёт город.'),4);
     if(id===29)this.tell(T('Use ↑ ↓ to select a floor. Walk left or right to exit.','Выбери этаж стрелками ↑ ↓ и выйди влево или вправо.'),4);
     if(id===71)p.dir=-1;
-    if(id===54&&!this.done('boots')){this.flag('boots');this.tell(T('Space boots • Hold ↑, release and steer','Космоботинки • Зажми ↑, отпусти и управляй полётом'),4)}
+    if(id===108)s.bulkhead??=3;
+    this.bubble=id===126&&!this.has(99)?{x:500,y:KZ(128),fall:0}:null;
+    if(id===128&&!this.done('arod'))this.finale();
+    if(id===54)this.tell(T('Jump from the edge into the space boots','Прыгни с края к космоботинкам'),3);
     if(id===91&&airState(s.pressure).raised)this.flag('pressure');
-    if(r.steps)p.y=r.steps.find(([l,b])=>p.x>=l&&p.x<=b)?.[2]??KFLOOR;
     if(id===34&&x===500)p.x=310;
+    if(id===14&&x<90)p.x=17;
+    if(id===71)p.x=KX(282);
+    if(id===54&&x>850)p.x=88;
+    if(id===63&&x<100){p.jet=true;p.y=KZ(68);p.air=true;p.vy=0}
+    else{
+      p.jet=false;p.y=KGround(r,p.x);
+      if(p.y>555){const deck=r.decks.find(([,b])=>b>p.x)||r.decks.at(-1);p.x=clamp(p.x,deck[0]+4,deck[1]-4);p.y=deck[2]}
+    }
+    if(this.underRoof(p.x,p.y,p.form)&&!this.underRoof(p.x,p.y,3))p.form=3;
+    this.intercept=false;this.pit=false;this.radarUntil=0;this.helmet=false;this.podX=null;
     if(r.sweep)this.sweepWait=1.7;
     if(r.unknown)this.tell(T('Colony detected • count unknown','Колония • число врагов неизвестно'));
     this.edgeWait=.25;this.platformX=this.ferry();
@@ -65,7 +107,7 @@ class Kronox {
     if(!this.pack.length)return;
     const type=this.pack.shift(),rank=KRank[type],aerial=['Gromlo','Buzzy','Drax','Blinzx','Rolo','Cervax','Boozl','Gosby'].includes(type);
     const staticGun=['XYL4','XYL5','XYLO1','Djabame','Blacky','Robodroop','Vopapiersvp','Sauron7','AK48','Skudar','Boozl','Termitator','POL4','Cervax'].includes(type);
-    const max=Math.round((rank>500?65:rank>160?42:rank>65?26:rank>20?16:10)*(1+.14*(this.run.level-1)));
+    const max=type==='Double'?100:Math.round((rank>500?65:rank>160?42:rank>65?26:rank>20?16:10)*(1+.14*(this.run.level-1)));
     const anchor=({Djabame:772,Gromx:778,Rolo:253,Carryl:735,Blacky:847,Robodroop:772,
       Vopapiersvp:500,AK48:500,Sauron7:500,Boozl:500,Skudar:813,Polyglot:900,POL4:187})[type]||800;
     const x=this.p.x>540&&type!=='POL4'?1000-anchor:anchor;
@@ -80,15 +122,34 @@ class Kronox {
   }
   ferry(){
     const r=this.room;if(!r.platform)return -1000;
-    const [a,b]=r.holes[0];return (a+b)/2-Math.cos(this.age*2*Math.PI/r.platform)*(b-a-110)/2
+    const f=(Math.floor(this.age/.06)+2)%64;
+    return KX(161+Math.abs(f-32)*3)
   }
-  hazard(h){return ((this.age+h[3])%h[2])/h[2]}
+  underRoof(x,y,form){
+    const height=[0,62,59,49][form]*2.2;
+    return this.room.ledges.some(([l,r,b,t])=>x>l&&x<r&&y>t&&y-height<b-1)
+  }
+  hazard(h){return h[0]==='fire'?(this.vents.get(h[1])??.94):((this.age+h[3])%h[2])/h[2]}
+  mirror(){
+    const e=this.foes[0];return e?.type==='Double'?e:null
+  }
+  startMirror(e){
+    if(e.boot!=null||this.p.air)return;
+    if(this.p.x<KX(70)||this.p.x>=KX(90))return this.tell(this.weakness(e));
+    e.boot=e.clock;e.x=1000-this.p.x;e.form=this.p.form;
+    this.keys.clear();this.shots=[];this.until=0;sound.play('switch')
+  }
   change(n){
     const p=this.p;
     if(p.morph>0||p.stun>0||p.air||p.swing||this.drone||this.menu||p.form===n||p.charging)return;
-    if(n===1&&this.room.ceiling&&p.x>304&&p.x<695)return this.tell(T('Low passage','Низкий проход'));
-    if(n!==3&&this.room.id===91&&p.x>=682&&p.x<=770)return this.tell(T('Clear the hatch first','Сначала выезжай из-под затвора'));
+    if(this.underRoof(p.x,p.y,n))return this.tell(T('Low passage','Низкий проход'));
+    if(n!==3&&this.room.id===91&&p.x>=714&&p.x<=880)return this.tell(T('Clear the hatch first','Сначала выезжай из-под затвора'));
+    if(this.helmet){
+      this.helmet=false;this.podX=p.x+KX(10);
+      this.tell(T('Capsule released • recover it','Капсула упала • подбери её'))
+    }
     p.oldForm=p.form;p.form=n;p.morph=.24;p.lock=.24;p.attack=0;sound.play('switch');
+    if(this.mirror()?.online)this.mirror().form=n;
     this.burst(p.x,p.y-78,'#8af5ec',22)
   }
   damage(amount){
@@ -115,12 +176,12 @@ class Kronox {
   cancel(){
     if(this.menu?.kind==='end')return false;
     if(this.menu){this.menu=null;this.keys.clear();return true}
-    if(this.drone){this.drone=null;this.keys.clear();return true}
+    if(this.drone){this.recall();return true}
     return false
   }
   pressed(...k){return k.some(code=>this.keys.has(code))}
   key(code,down){
-    if(!down){this.keys.delete(code);if(this.p.charging===code)this.releaseBoots();if(code==='down'||code==='shift')this.cycled=false;return}
+    if(!down){this.keys.delete(code);if(code==='down'||code==='shift')this.cycled=false;return}
     if(this.menu){
       const m=this.menu,l=m.options.length;
       if(['up','left','right','down'].includes(code))m.cursor=(m.cursor+(code==='up'||code==='left'?-1:1)+l)%l;
@@ -131,15 +192,24 @@ class Kronox {
     if(this.keys.has(code))return;
     this.keys.add(code);
     if(this.drone){
-      if(code==='use'||code==='scout')this.drone=null;
+      if(code==='use'||code==='scout')this.recall();
       if(code==='attack')this.dronePulse();
       return
     }
+    const mirror=this.mirror();
+    if(mirror&&!mirror.online){
+      if(mirror.boot!=null)return;
+      if(code==='attack'||code==='use')return this.startMirror(mirror)
+    }
     if(['1','2','3'].includes(code)){this.change(+code);return}
+    if(this.helmet){
+      if((code==='down'&&this.pressed('shift'))||(code==='shift'&&this.pressed('down')))this.change(3);
+      return
+    }
     if(code==='use'){this.interact();return}
     if(code==='scout'){this.scout();return}
     if(code==='radar'){this.radar();return}
-    if(this.room.boots&&this.done('boots')&&this.p.form===1&&['attack','up'].includes(code)&&!this.p.air&&!this.p.lock&&!this.p.stun){this.p.charging=code;this.p.power=0;return}
+    if(this.p.jet)return;
     if(['punch','shield','hypno','jupiter','fork','cable','tail','torpedo','flame'].includes(code)){
       const form={punch:1,shield:2,hypno:2,jupiter:1,fork:1,cable:1,tail:2,torpedo:3,flame:2}[code];
       if(this.p.form!==form)return this.tell(MachineNames()[form-1]+'  ·  '+form);
@@ -159,7 +229,8 @@ class Kronox {
     if(code==='attack'||(['left','right','up','down','nw','ne','sw','se'].includes(code)&&this.pressed('shift')))this.directional()
   }
   vector(){
-    return [Number(this.pressed('right','ne','se'))-Number(this.pressed('left','nw','sw')),
+    const invert=this.has(41)&&!this.drone?-1:1;
+    return [invert*(Number(this.pressed('right','ne','se'))-Number(this.pressed('left','nw','sw'))),
       Number(this.pressed('down','sw','se'))-Number(this.pressed('up','nw','ne'))]
   }
   directional(){
@@ -167,64 +238,83 @@ class Kronox {
     if(!x&&!y&&!this.pressed('attack'))return;
     if(!x&&y===1){if(!this.cycled){this.cycled=true;this.change(p.form%3+1)}return}
     if(p.form===1){
-      if(y>0&&x===p.dir){
+      if(y>0&&x===-p.dir){
         if(this.room.device)return this.interact();
         return this.tell(T('Connect under an ALOG 11 or at a console','Подключайся под ALOG 11 или у пульта'))
       }
       if(y<0&&x===0)return this.action('jump');
-      if(y<0&&x)return this.action(x===p.dir?'cable':'jupiter',p.dir);
+      if(y<0&&x)return this.action(x===p.dir?'jupiter':'cable',p.dir);
       if(y>0)return this.action('fork',p.dir);
-      if(x)return this.action(x===p.dir?'punch':'axe',p.dir);
+      if(x)return this.action(x===p.dir?'axe':'punch',p.dir);
       return this.action(this.has(1)?'axe':'punch',p.dir)
     }
     if(p.form===2){
-      if(x&&y<0)return x===p.dir?this.scout():this.action('hypno');
-      if(x&&y>0)return this.action(x===p.dir?'tail':'shield');
+      if(x&&y<0)return x===-p.dir?this.scout():this.action('hypno');
+      if(x&&y>0)return this.action(x===p.dir?'shield':'tail');
       if(y<0)return this.action('flame');
       return this.action(x===-p.dir?'tail':'bite')
     }
-    if(y>0&&x)return x===p.dir?this.radar():this.action('torpedo');
+    if(y>0&&x){
+      if(this.mirror()?.online){
+        if(this.has(41))return this.action('torpedo',x);
+        return x===p.dir?this.action('torpedo'):this.radar()
+      }
+      return x===-p.dir?this.radar():this.action('torpedo')
+    }
     if(x)p.dir=x;
     return this.action('cannon',x,y)
   }
   radar(){
     if(this.p.form!==3||!this.has(21))return this.tell(T('Tank • Requires radar Z21','Танк • Нужен радар Z21'));
+    if(this.mode?.type==='final'){this.answer('radar');sound.play('pulse');return}
     sound.play('pulse');this.radarUntil=this.time+6;
-    this.tell(this.done('stomach')?'POL4   ×':'Z21   /   POL4   •   '+T('Floor ','Этаж ')+(this.done('trap')?4:this.patrol()),4)
-  }
-  releaseBoots(){
-    const p=this.p;delete p.charging;
-    p.vy=-530-265*p.power;p.vx=p.dir*(400+200*p.power);
-    p.air=true;p.lock=.2;sound.play('jump')
+    this.tell(this.done('stomach')?'POL4   ×':'Z21   /   POL4   •   '+T('Floor ','Этаж ')+this.patrol(),4)
   }
   action(kind,x=0,y=0){
     const p=this.p,r=this.room;
-    if(p.lock>0||p.stun>0||p.swing||p.charging||this.menu||this.drone)return;
+    if(this.helmet||p.lock>0||p.stun>0||p.swing||p.charging||this.menu||this.drone)return;
+    const twin=this.mirror();
+    if(twin&&!twin.online&&twin.boot!=null)return;
     const gear={axe:1,cable:2,torpedo:3,shield:6,hypno:7,jupiter:8}[kind];
     if(gear&&!this.has(gear))return this.tell(T('Requires ','Нужен ')+ 'KYO Z'+gear);
     if(kind==='jump'){
       if(p.form!==1||p.air)return;
-      if(r.ceiling||r.id===91&&!this.done('pressure'))return this.tell(T('Not enough headroom','Низкий потолок'));
-      const boots=r.boots&&this.done('boots');
-      p.vy=boots?-795:-591;p.air=true;p.vx=p.dir*(boots?600:425);p.lock=.2;sound.play('jump');
+      if(this.underRoof(p.x,p.y-18,1)||r.id===91&&!this.done('pressure'))return this.tell(T('Not enough headroom','Низкий потолок'));
+      const ferry=r.platform&&Math.abs(p.x-this.platformX)<55;
+      p.vy=ferry?-745:-579;p.air=true;p.vx=p.dir*(ferry?272:503);p.lock=.2;sound.play('jump');
     }else if(kind==='cable'){
       if(p.form!==1)return;
-      if(!r.cable&&!r.ledges.length&&r.device!=='hatch')return this.tell(T('No magnetic rail overhead','Наверху нет магнитной балки'));
+      if(r.id===128&&this.mode){
+        p.hook=.54;p.lock=.54;this.lastAction=kind;this.answer(kind);sound.play('dash');return
+      }
+      if(!r.cable&&!r.ledges.length&&r.device!=='hatch'&&![21,58,74,76].includes(r.id))return this.tell(T('No magnetic rail overhead','Наверху нет магнитной балки'));
       if(r.device==='hatch'&&Math.abs(p.x-r.x)<138){
         this.flag('latch');p.hook=.43;p.lock=.43;sound.play('dash');
         this.burst(r.x,109,'#ffdb70');this.tell(T('Latch released','Засов открыт'))
       }
       if(r.device==='hatch')return;
-      p.dir=x||p.dir;p.swing={from:p.x,to:clamp(p.x+p.dir*713,35,965),t:0};p.lock=1.09;sound.play('dash');
+      p.dir=x||p.dir;
+      const target=r.decks.find(([l,b,h])=>h<p.y-105&&(p.dir>0?l>p.x&&l-p.x<407:b<p.x&&p.x-b<407));
+      let to=target?clamp((target[0]+target[1])/2,40,960):clamp(p.x+p.dir*(r.cable?607:428),30,970);
+      p.swing={from:p.x,start:p.y,to,end:Math.min(KGround(r,to),425),t:0};p.lock=1.09;sound.play('dash');
     }else if(kind==='shield'){
       if(p.form!==2)return this.tell(T('Select Dino','Выбери Дино'));
       if(p.recharge>0)return this.tell(T('Shield charging','Щит заряжается'));
       p.guard=3.5;p.recharge=7;p.lock=.2;sound.play('switch')
     }else{
       if(kind==='hypno'&&p.form!==2||kind==='jupiter'&&p.form!==1)return;
+      if(twin?.online&&kind==='torpedo'){
+        const inverted=this.has(41);
+        // Both launchers receive the command. The inverter separates the two diagonals.
+        const own=!inverted||!x||x===p.dir,enemy=!inverted||!own;
+        p.lock=27*FRAME;twin.launch={at:twin.clock+7*FRAME,own,enemy};
+        if(own){this.lastAction=kind;p.attack=p.animLength=.54}
+        if(enemy){twin.attack=twin.animLength=.54;twin.action=kind}
+        sound.play('switch');return
+      }
       const missile=kind==='torpedo',gun=kind==='cannon',hyp=kind==='hypno';
       p.lock=({punch:.26,fork:.39,axe:.49,tail:.35,bite:.42,flame:.19,cannon:.25,torpedo:.91,hypno:.62,jupiter:.72})[kind]||.25;
-      if(this.has(99))p.lock*=.76;
+      if(this.has(99)&&this.mode)p.lock*=.76;
       p.attack=Math.min(.31,p.lock);p.animLength=p.attack;
       if(missile||gun||hyp){
         let angle=y<0?(x?-.60:-Math.PI/2):0;
@@ -239,13 +329,16 @@ class Kronox {
           if(dx>=-46&&dx<reach+39&&Math.abs(e.y-(p.y-93))<(kind==='flame'||kind==='jupiter'?176:118))
             this.strike(e,kind,({punch:7,axe:11,fork:6,tail:7,bite:12,flame:5,jupiter:21})[kind])
         }
-        if(kind==='axe'||kind==='fork')this.shots=this.shots.filter(b=>b.owner||Math.abs(b.x-p.x)>reach)
+        if(kind==='axe'||kind==='fork')this.shots=this.shots.filter(b=>b.owner||b.execution||Math.abs(b.x-p.x)>reach)
       }
     }
     this.lastAction=kind;
-    if(this.foes[0]?.type==='Double'&&p.attack>0){
-      const e=this.foes[0];
-      (e.echo??=[]).push({at:e.clock+.62,form:p.form,kind,angle:p.angle||0})
+    if(twin?.online&&p.attack>0){
+      twin.attack=twin.animLength=p.attack;twin.action=kind;twin.angle=p.angle||0;
+      if(['cannon','hypno'].includes(kind)){
+        const shot=this.shots.at(-1);
+        this.shots.push({...shot,x:1000-shot.x,vx:-shot.vx,owner:false})
+      }else if(twin.flash===.15)this.damage(({punch:7,axe:11,fork:6,tail:7,bite:12,flame:5,jupiter:21})[kind])
     }
     if(this.mode?.type==='final')this.answer(kind)
   }
@@ -255,9 +348,7 @@ class Kronox {
       Carryl:['bite','flame','tail'],Cervax:['hypno'],Cracouzak:['torpedo','jupiter'],Vopapiersvp:['axe','jupiter'],
       Termitator:['cannon','torpedo'],Boozl:['hypno'],Skudar:['jupiter'],POL4:[]};
     if(e.hp<=0)return;
-    const closed=(e.type==='Sauron7'&&e.clock%3.5<2)||(e.type==='AK48'&&e.clock%3.9<2.3)||
-      (e.type==='Gosby'&&Math.sin(e.clock*2)<-.22)||(e.type==='Termitator'&&e.clock%3.4<1.6)||
-      (e.type==='Robodroop'&&e.clock%3<1.15)||(e.type==='Double'&&e.form===this.p.form)||(e.type==='Gromx'&&e.buried)||
+    const closed=!exposed(e)||(e.type==='Gromx'&&e.buried)||
       (e.type==='Blacky'&&Math.abs(e.x-this.p.x)>275);
     if(closed||armored[e.type]&&!armored[e.type].includes(kind)){
       this.tell(this.weakness(e),1.45);this.burst(e.x,e.y,'#a5d7e9',4);return
@@ -273,9 +364,15 @@ class Kronox {
     if(['Gromlo','Buzzy'].includes(type))return T('Use the flame from Dino’s mouth','Используй огонь из пасти Дино');
     if(['Chic','Gromalin','Vopapiersvp'].includes(type))return T('Close in with the axe','Подойди для удара топором');
     if(['Cervax','Boozl'].includes(type))return 'Z7  ·  '+T('Dino + H','Дино + H');
-    if(type==='POL4')return T('Siphon the core with Cyberstyx','Доберись до ядра Киберстиксом');
-    if(type==='Double')return T('Change form before your reflection does','Смени форму раньше двойника');
-    if(type==='Termitator')return T('Tank • Fire while the heart is open','Танк • Стреляй в открытое сердце');
+    if(type==='POL4')return this.intercept?T('POL4 • Airlock sealed','ПОЛ4 • Шлюз заблокирован'):T('Dino • S then V • upper left switch','Дино • S, затем V • выключатель слева вверху');
+    if(type==='Double'){
+      if(e.boot==null)return T('Stand on the left plate and press Space','Встань на левую площадку и нажми пробел');
+      if(!e.online)return T('Synchronizing…','Синхронизация…');
+      return this.has(41)?T('Z41 • Tank • invert the diagonal to isolate your launcher','Z41 • Танк • смени диагональ, чтобы стрелять одному'):
+        T('Linked weapons • use Z41 from WX01','Общее оружие • нужен Z41 из WX01')
+    }
+    if(type==='Termitator')return T('Tank • from the centre aim up at the heart','Танк • из центра бей по сердцу вверх по диагонали');
+    if(type==='Sauron7')return T('Close in until the visor rises','Приблизься, чтобы часовой поднял забрало');
     if(type==='Skudar')return 'Z8  ·  '+T('Cyborg + J','Киборг + J');
     if(type==='Cracouzak')return T('Use an X44 torpedo','Примени торпеду X44');
     if(type==='XYL5'||type==='XYLO1')return T('Tank • intercept on the upper diagonal','Танк • стреляй по диагонали вверх');
@@ -285,16 +382,22 @@ class Kronox {
     if(e.aerial)return T('Catch it in Dino’s fire','Подожги цель огнём Дино');
     return T('Tank • Space to shoot. Cyborg • F to parry.','Танк • Пробел для стрельбы. Киборг • F для парирования.')
   }
-  patrol(){return Math.floor(this.run.playTime/8)%5}
+  patrol(){return this.run.patrolLevel}
+  relocate(){
+    if(!this.done('stomach'))this.run.patrolLevel=this.nextRandom(5)
+  }
   floorText(){
     const f=this.run.floor;
     return T('Floor ','Этаж ')+f+'   /   '+[T('Foundry','Завод'),T('Control','Управление'),T('WX01 • Caverns','WX01 • Пещеры'),T('Silmacom','Силмаком'),T('Assessment','Экзамен'),T('Skyport','Небесный порт')][f+1]
   }
   vertical(d){
     const r=this.room;
-    if(this.foes.length||this.pack.length)return;
+    if(this.foes.length||this.pack.length||!r[d])return;
     if(r.id===33&&!this.done('latch'))return this.tell(T('Pull the latch with your cable','Сорви засов тросом'));
-    if(r.device==='return'&&!this.done('teleport'))return this.tell(T('Teleporter offline. Enable at floor 0.','Включи телепорты на этаже 0.'));
+    if(r.device==='return'){
+      if(!this.run.systems[0])return this.tell(T('Teleporter offline. Enable at floor 4.','Включи телепорты на этаже 4.'));
+      this.relocate();this.run.floor=r.id===49?1:4
+    }
     this.enter(r[d],500)
   }
   exit(dir){
@@ -303,49 +406,66 @@ class Kronox {
     this.edgeWait=.32;
     let dest=dir===1?r.right:r.left;
     if(r.id===29){
-      if(dir===1&&s.floor>=0&&!this.done('trap')){
-        if(!this.has(21))return this.tell(T('WX01 • floor 1 ←   Install Z21','WX01 • этаж 1 ←   Установи Z21'));
-        if(this.patrol()===s.floor)return this.tell(T('POL4 is outside. Wait for the patrol to move.','ПОЛ4 за дверью. Подожди, пока он уйдёт.'),.8)
+      if(dir===1&&s.floor===-1&&(!this.has(21)||!this.has(41))&&!this.warned){
+        this.warned=true;
+        return this.panel('WX01',T('Missing Z21 or Z41. You may get stuck in the pyramids. Visit WX01 to the left on floor 1 before leaving.','Не хватает Z21 или Z41. В пирамидах можно застрять. Загрузи оба модуля в WX01 слева на этаже 1.'),
+          [[T('Return to lift','К лифту'),()=>{this.warned=false;p.x=500}],[T('Continue','Продолжить'),()=>{this.edgeWait=0;this.exit(1)}]])
       }
-      dest=dir===1?[72,68,30,50,64,53][s.floor+1]:s.floor===1?28:s.floor===4?71:0;
-      if(dest===71&&(!this.has(5)||!this.has(6)))return this.tell(T('Find Z5 through the caves and Z6 at the skyport','Найди Z5 за пещерами и Z6 в порту'));
-      if(dest===71&&!this.done('trap'))return this.tell(T('Program the stomach chamber first','Сначала настрой зал-желудок'))
+      dest=dir===1?[72,68,30,50,64,53][s.floor+1]:s.floor===1?28:s.floor===0?71:0;
+      if(dest===71&&!s.systems[1])return this.tell(T('Airlock closed. Master control is on floor 4.','Шлюз закрыт. Главный пульт на этаже 4.'));
     }
+    if(this.intercept||r.id===71&&!this.done('stomach'))return this.tell(T('POL4 locked the airlocks','ПОЛ4 запер шлюзы'));
     if(!dest)return this.tell(r.id===29?this.floorText():T('No exit here','Здесь нет выхода'),1);
     if((this.foes.length||this.pack.length)&&(dir>0||r.id===71&&dir<0))return this.tell(T('Clear the area','Зачисти территорию'));
     if(dir>0){
       if(r.device==='pressure'&&p.form!==3)return this.tell(T('Switch to Tank','Прими форму Танка'));
       if(r.item&&!this.has(r.item))return this.tell(T('Collect the cartridge','Подбери картридж'));
-      const condition={25:'seal',48:'kafka',85:'words',86:'pipe',91:'pressure',
-        106:'blind',110:'h4',112:'piano',126:'arod'}[r.id];
+      const condition={25:'seal',48:'kafka',85:'words',91:'pressure',
+        106:'blind',108:'bulkhead',110:'h4',112:'piano'}[r.id];
       if(condition&&!this.done(condition)||r.device==='isaak'&&!this.done(r.id))return this.tell(this.hint());
-      if(r.id===61&&!this.has(6))return this.tell(T('Install the shield at Undo • E','Загрузи щит на терминале Undo • E'));
+      if(r.id===61&&!s.systems[0])return this.tell(T('Enable the return pad at master control','Включи телепорты на главном пульте'));
     }
     if(dest===29)s.floor=r.id===28||r.id===30?1:r.id===50?2:r.id===53?4:r.id===64?3:r.id===72?-1:0;
     if(s.training&&dest===6)return this.panel(T('Training complete','Тренировка пройдена'),T('Ready for Kronox?','Готов к Кроноксу?'),[[T('Start','Начать'),'restart'],[T('Main menu','В меню'),'home']],'end');
     this.enter(dest,dir>0?46:954);
-    if(r.id===71)this.run.floor=4;
-    if(r.id===29&&[30,53].includes(dest)&&!this.done('teleport'))this.tell(T('Return pads offline • Activate on floor 0','Порталы отключены • Включи на этаже 0'),4)
+    if(dest===29&&r.id!==28&&r.id!==71)this.relocate();
+    if(r.id===29&&dir===1&&s.floor>=0&&!this.done('stomach')&&this.patrol()===s.floor){
+      this.intercept=true;this.pack=['POL4'];this.foes=[];this.spawn();
+      Object.assign(this.foes[0],{x:938,dir:-1});
+      this.tell(T('POL4 has locked all entrances','ПОЛ4 перекрыл все входы'),4)
+    }
   }
   hint(){
     const r=this.room,k=r.device,p=this.p;
+    if(this.mode?.type==='final')return this.drone?T('Recall Cyberstyx • V','Верни Киберстикса • V'):this.orderText();
     if(this.until>this.time)return this.message;
-    if(this.mode?.type==='final')return this.orderText();
+    if(k==='bulkhead')return this.done(k)?T('Gate open →','Ворота открыты →'):T('Tank • breach the gate with X44 • R','Танк • разбей ворота торпедами X44 • R')+'  × '+this.run.bulkhead;
+    if(k==='bubble'&&!this.bubble&&!this.has(99))return T('Missed • re-enter the chamber','Мимо • войди в зал ещё раз');
+    if(this.bubble)return this.bubble.fall?T('Catch the cartridge','Поймай картридж'):T('Tank • stand below the bubble and fire straight up','Танк • встань под пузырём и выстрели вверх');
+    if(k==='bubble')return T('Turbo Mutant • approach AROD-7 →','Турбомутант • к АРОД-7 →');
+    if(k==='arod'&&this.done(k))return T('Take the throne • E','Займи трон • E');
+    if(this.helmet)return T('Dino is stuck • change form with 1 or 3','Дино застрял • смени форму клавишей 1 или 3');
+    if(this.podX)return T('Collect the capsule','Подбери капсулу');
+    if(this.drone?.returning&&this.drone.blind)return T('Retrace the pipe to the left entrance','Вернись через трубу к левому входу');
+    if(this.drone?.returning)return T('Dock with Dino • below the neck','Вернись к Дино • под шею');
+    if(this.drone?.task&&!this.drone.blind)return T('Fly into the upper left sensor','Коснись датчика слева вверху');
     if(this.drone)return this.drone.blind?T('High tone • steer up    Low tone • steer down','Высокий звук — вверх, низкий — вниз'):T('Arrows to fly • Space to discharge • V to recall','Стрелки — полёт • Пробел — разряд • V — вернуть');
     if(this.foes[0])return this.weakness(this.foes[0]);
     if(r.suspended&&!this.has(2))return T('Jump for the suspended cartridge','Подпрыгни за подвешенным картриджем');
-    if(r.droneId&&!this.has(r.item))return T('Hidden KYO • Dino + V on the left • Space at the relay','Тайник KYO • Дино + V слева • Пробел у реле');
+    if(r.droneId&&!this.has(r.item))return T('Dino under the dispenser • V • fly to the upper left sensor','Дино под раздатчиком • V • лети к датчику слева вверху');
     if(r.drop&&!this.has(r.drop)&&this.dropX)return T('Recover X44 from the wreck','Забери X44 из обломков');
     if(r.item&&!this.has(r.item))return 'KYO Z'+r.item+' • '+T(...KYO[r.item]);
     if(r.cable)return T('Cyborg • grapple from the edge with G','Киборг • у края забрось трос клавишей G');
-    if(r.boots)return T('Cyborg • Hold ↑ to charge boots. Release to jump.','Киборг • Зажми ↑ для разгона и отпусти для прыжка.');
+    if(p.jet)return T('Tap Space for thrust • steer ← →','Пробел — тяга • управляй ← →');
+    if(r.boots)return T('Jump into the boots from the edge • ↑','Прыгни к ботинкам от края • ↑');
     if(r.platform&&k!=='alog')return T('Ride the moving platform','Переправься на движущейся платформе');
-    if(r.id===29)return this.floorText()+'  ↑ ↓  ·  ← →'+(this.has(21)&&!this.done('trap')?T('    Tank + T • radar','    Танк + T • радар'):'');
+    if(r.id===29)return this.floorText()+'  ↑ ↓  ·  ← →'+(this.has(21)&&!this.done('stomach')?T('    Tank + T • radar','    Танк + T • радар'):'');
     if(k==='stomach'&&this.done(k))return T('Return to the floor 0 console →','Вернись к пульту на этаже 0 →');
     if(k==='words'&&!this.done(k))return T('Polyglot • Consult Silmacom. Approach as Cyborg and press E.','Полиглот • Вспомни словарь Силмаком. Подойди Киборгом и нажми E.');
     if(k==='pair'||k==='valve')return T('At the wheel press E • watch the pressure','У вентиля нажми E • следи за давлением');
     if(k==='pressure')return this.done(k)?T('Hatch raised • Tank only →','Затвор поднят • Проедет только Танк →'):T('Back pressure • E for the circuit','Противодавление • E для схемы');
-    if(r.ceiling)return T('Low clearance • Use Dino or Tank','Низкий потолок • Дино или Танк');
+    if(this.underRoof(p.x+38*p.dir,p.y,1))return T('Low clearance • Tank','Низкий проход • Танк');
+    if([21,37,43,58,74,76].includes(r.id))return T('High ledge • Cyborg + G','Высокий уступ • Киборг + G');
     if(k==='branch')return T('At the shaft use ','У шахты нажми ')+(r.up?'↑ ':'')+(r.down?'↓':'');
     if(k==='alog')return T('Stand below the station as Cyborg • E to save','Встань под станцией Киборгом • E для сохранения');
     if(k==='seal'&&!this.done(k))return T('Sakaspa armor • Tank + X44 [R]','Броня Сакас-па • Танк + X44 [R]');
@@ -353,7 +473,7 @@ class Kronox {
     if(k==='hatch')return this.done('latch')?T('At the shaft press ↑','У шахты нажми ↑'):T('Cyborg • G to release the latch','Киборг • G для снятия засова');
     if(k==='return')return T('Teleporter • E','Телепорт • E');
     if(['pipe','blind','stomach'].includes(k)&&!this.done(k))return T('Dino • launch Cyberstyx with V','Дино • выпусти Киберстикса клавишей V');
-    if(k==='undo'&&this.has(6))return T('Globos ready • Return pad →','Щит готов • Портал возврата →');
+    if(k==='master')return T('Cyborg • E for the four switches','Киборг • E для настройки четырёх переключателей');
     if(k==='cache'&&this.has(r.item))return T('Cartridge installed →','Картридж установлен →');
     if(k==='coil')return T('Step onto the spring • E','Встань на пружину • E');
     if(k&&(k==='isaak'?!this.done(r.id):!this.done(k)))return T('Approach the console • E to connect','Подойди к пульту • E для связи');
@@ -373,58 +493,50 @@ class Kronox {
     if(d==='return')return this.vertical('down');
     if(d==='hatch')return this.done('latch')?this.vertical('up'):this.action('cable');
     if(d==='branch')return panel(T('Select a route','Выбери путь'),[...(r.up?[[T('Ascend','Подняться'),()=>this.vertical('up')]]:[]),...(r.down?[[T('Descend','Спуститься'),()=>this.vertical('down')]]:[]),leave]);
-    if(d==='coil'){p.vy=-828;p.vx=p.x>500?-552:552;p.air=true;return sound.play('jump')}
+    if(d==='coil'){p.vy=-832;p.vx=p.x>500?-397:397;p.air=true;return sound.play('jump')}
     if(d==='isaak'){
       this.flag(r.id);
       const i=(r.id-111)/3;
       return panel(T([
         'Isaak here. Listen for five notes. The gate responds to the same intervals on seven keys.',
-        'Your double can copy every form. It needs a moment to catch up.',
+        'Your double moves with you. Z41 inverts the firing command. Which launcher will fire?',
         'The colony is one creature. Fire at its heart as the shell opens.',
         'A spirit guards the tower. Watch its outline. Strike when it becomes solid.',
-        'AROD-7 reads our actions as commands. Return each order before its timer expires.'
+        'Shoot the bubble from below and catch Z99. It slows the clock for the thirteen signals of AROD-7.'
       ],[
         'Это Исаак. Запомни пять нот. Чтобы открыть ворота, повтори их на семи клавишах.',
-        'Двойник копирует все формы. Ему нужно мгновение, чтобы догнать тебя.',
+        'Двойник повторяет движения. Z41 инвертирует команду выстрела. Кто запустит торпеду?',
         'Колония — единое существо. Бей в сердце, когда раскрывается панцирь.',
         'Башню охраняет дух. Следи за контуром и бей, когда он обретёт плоть.',
-        'Для АРОД-7 наши действия — команды. Повторяй каждую до истечения времени.'
+        'Пробей пузырь снизу и поймай Z99. Он замедлит отсчёт для тринадцати сигналов АРОД-7.'
       ])[i],[[T('Enter pyramid','Войти в пирамиду'),null]])
     }
     if(d==='piano'&&!this.done(d))return this.piano();
     if(d==='arod'&&!this.done(d))return this.finale();
-    if(d==='throne')return this.panel('AROD-8',T('AROD-7 falls silent. The throne recognizes the mind of Kenrae. The next name on the console is yours.','АРОД-7 умолкает. Трон распознаёт сознание Кенрая. На пульте загорается твоё новое имя.')+'  ·  '+s.visits.length+'/130  ·  '+s.score,[[T('Main menu','Главное меню'),'home']],'end');
+    if(d==='arod'&&this.done(d))return this.panel('AROD-8',T('AROD-7 falls silent. The throne recognizes the mind of Kenrae. The next name on the console is yours.','АРОД-7 умолкает. Трон распознаёт сознание Кенрая. На пульте загорается твоё новое имя.')+'  ·  '+s.visits.length+'/130  ·  '+s.score,[[T('Main menu','Главное меню'),'home']],'end');
     if(d==='seal')return this.tell(T('Use Tank and launch an X44 with R','Выбери Танк и запусти X44 клавишей R'));
     if(p.form!==1)return this.tell(T('Connect as Cyborg','Подключись Киборгом'));
     if(d==='alog'){
       p.hp=100;s.at=r.id;const ok=storeLocal('kronox.3',s);sound.play('get');
       return this.tell(ok?T('ALOG • Power restored and game saved','ALOG • Энергия восстановлена, игра сохранена'):T('Storage unavailable • Power restored','Нет доступа к хранилищу • Энергия восстановлена'))
     }
-    if(d==='wx')return panel(T('Choose an auxiliary program. Reconnect to install another.','Выбери программу. Подключись повторно для установки следующей.'),[pick(41),pick(35),pick(21),pick(64),leave]);
+    if(d==='wx')return panel(T('Z41 swaps left and right. Take it for the double. Take Z21 for POL4 and the last pyramid. Reconnect for each download.','Z41 меняет местами лево и право. Он пригодится против двойника. Z21 нужен для ПОЛ4 и последней пирамиды. Подключись отдельно за каждой программой.'),[pick(41),pick(35),pick(21),pick(64),leave]);
     if(d==='kafka')return panel(T('Transfer flight control to Dino?','Передать Дино управление разведчиком?'),[[T('Download Z5','Загрузить Z5'),()=>{this.acquire(5);this.flag(d)}],leave]);
-    if(d==='undo')return panel(T('Dino’s Globos field shields the Mutant and Cyberstyx. It holds through a transformation.','Щит Дино «Глобос» защищает Мутанта и разведчика. Поле сохраняется при смене формы.'),[pick(6),leave]);
     if(d==='archive')return panel('SILMACOM   /   C--',[
       [T('Language','Язык'),()=>panel(T('ZWYKX is permitted. Migou means enemy, Goumi means friend, Gob means eat.','Разрешено ZWYKX. Migou означает врага, Goumi — друга, Gob — еду.'),[leave])],
       ['AROD-7',()=>panel(T('Isaak built the computer. Its seat is in the fifth pyramid. Kenrae leads the resistance on Kronox. The studio Silmarils is French.','Исаак построил компьютер. Он внутри пятой пирамиды. Сопротивление Кронокса возглавляет Кенрай. Студия Silmarils из Франции.'),[leave])],
-      ['POL4',()=>panel(T('POL4 is two months old. Lure him into the stomach on floor 4. Keep Z6 on the scout, fire at the latch and cut the power. Rolo ranks 50.','ПОЛ4 два месяца. Замани его в желудок этажа 4. Защити разведчика через Z6 и разряди его на засове. Ранг Роло — 50.'),[leave])],leave]);
+      ['POL4',()=>panel(T('POL4 is two months old. The stomach airlock is on floor 0. Enable it on 4. Raise Z6 and guide the scout to the upper left switch. Rolo ranks 50.','ПОЛ4 два месяца. Шлюз желудка на этаже 0. Включи его на этаже 4. Включи Z6 и направь разведчика к выключателю слева вверху. Ранг Роло — 50.'),[leave])],leave]);
     if(d==='exam')return this.exam(0,0);
+    if(d==='master'){
+      const switches=[T('Teleporters','Телепорты'),T('Stomach room','Зал-желудок'),'Spot','Temposo'];
+      const next=[...s.systems];
+      const show=()=>panel(T('Connect the return pads and open the stomach airlock. Apply to leave.','Подключи порталы возврата и открой шлюз зала-желудка. Подтверди настройки перед выходом.'),
+        [...switches.map((label,i)=>[label+'   '+(next[i]?T('ON','ВКЛ'):T('OFF','ВЫКЛ')),()=>{next[i]=!next[i];show();this.menu.cursor=i}]),
+        [T('Apply and exit','Применить и выйти'),()=>{s.systems=next;this.flag('master');this.tell(next[1]?T('Stomach airlock • 0 ←','Шлюз зала-желудка • 0 ←'):T('Airlock closed','Шлюз закрыт'))}]]);
+      return show()
+    }
     if(d==='control'){
-      if(!this.done('exam'))return this.tell(T('Pass the floor 3 assessment','Пройди экзамен на этаже 3'));
-      if(!this.done('stomach'))return panel(T('Configure the arrest chamber. Radar locates the patrol.','Настрой ловушку. Радар покажет маршрут патруля.'),[
-        [T('Teleporters • on','Телепорты • вкл'),()=>this.flag('teleport')],
-        [T('Open stomach chamber','Открыть зал-желудок'),()=>this.flag('open')],
-        ['Spot',()=>{
-          s.spot=this.patrol();
-          panel('POL4   /   '+T('Tracking from floor ','Слежение с этажа ')+s.spot+T('. One floor up each tempo. After 4 comes 0. Time the trap for floor 4.','. Каждый такт вверх на этаж. После 4 идёт 0. Настрой ловушку на прибытие на этаж 4.'),[[ok,null]])
-        }],
-        ['Temposo',()=>{
-          if(!this.done('open')||s.spot==null||!this.has(21))return this.tell(T('Open the chamber, then scan with Spot and Z21.','Открой зал и отследи ПОЛ4 через Spot и Z21.'));
-          panel('Spot   /   '+s.spot+' → 4   /   '+T('Delay in tempos','Задержка в тактах'),[1,2,3,4,5].map(n=>[String(n),()=>{
-            if((s.spot+n)%5===4){
-              this.flag('trap');this.tell(T('POL4 diverted. Floor 4 • left.','ПОЛ4 в ловушке. Этаж 4 • налево.'))
-            }else{delete s.spot;this.tell(T('Missed. Scan again.','Мимо. Повтори сканирование.'))}
-          }]))
-        }],leave]);
+      if(!this.done('stomach'))return this.tell(T('Stalker access only. Neutralize POL4 in the stomach.','Только для Странника. Обезвредь ПОЛ4 в зале-желудке.'));
       return panel(T('Stalker recognized. Release the underground lift?','Странник опознан. Открыть лифт в подземелье?'),[[ok,()=>{this.flag('underworld');this.tell(T('Floor −1 accessible','Этаж −1 доступен'))}],leave])
     }
     if(d==='words')return panel(T('Polyglot asks for the word meaning friend.','Полиглот просит назвать слово «друг».'),['Gob','Migou','Goumi','ZZZ'].map((w,i)=>[w,()=>{if(i===2){this.flag(d);sound.play('get')}else this.damage(11)}]));
@@ -443,7 +555,7 @@ class Kronox {
       this.flag(d);return sound.play('break')
     }
     if(d==='h4'){
-      if(![7,8,99].every(z=>this.has(z)))return this.tell('KYO  Z7 • Z8 • Z99');
+      if(![7,8].every(z=>this.has(z)))return this.tell('KYO  Z7 • Z8');
       this.flag(d);return this.enter(127,110)
     }
   }
@@ -457,8 +569,12 @@ class Kronox {
       [T('What is Rolo’s rank?','Каков ранг Роло?'),['50','70','80'],0],
       [T('How old is POL4?','Сколько лет ПОЛ4?'),T(['Two months','Two years','Two eras'],['Два месяца','Два года','Две эпохи']),0]];
     if(index===6){
-      if(score===6)this.flag('exam');
-      return this.panel(score+' / 6',score===6?T('Access to floor 0 control granted.','Доступ к пульту этажа 0 открыт.'):T('Review the archive on floor 2.','Повтори материал в архиве этажа 2.'),[['OK',null]])
+      if(score===6){
+        this.flag('exam');
+        return this.panel('6 / 6   ·   UNDO',T('Qualified. Install Globos to protect Dino and Cyberstyx.','Экзамен сдан. Загрузи «Глобос» для защиты Дино и Киберстикса.'),[
+          [T('Download Z6','Загрузить Z6'),()=>this.acquire(6)],[T('Exit','Выйти'),null]])
+      }
+      return this.panel(score+' / 6',T('Review the archive on floor 2.','Повтори материал в архиве этажа 2.'),[['OK',null]])
     }
     const [question,answers,correct]=list[index];
     this.panel((index+1)+' / 6',question,answers.map((a,i)=>[a,()=>this.exam(index+1,score+Number(i===correct))]))
@@ -478,59 +594,104 @@ class Kronox {
     show();this.menu.playback=true;this.notes.forEach((n,i)=>sound.tone(n,i*.53+.18))
   }
   finale(){
-    const order=['axe','fork','jump','jupiter','bite','tail','flame','cannon','torpedo','shield'];
-    for(let i=order.length-1;i>0;i--){let j=this.nextRandom(i+1);[order[i],order[j]]=[order[j],order[i]]}
-    this.mode={type:'final',order,index:0,remain:6};this.until=0;this.p.recharge=0
+    const order=['cable','fork','hypno','scout','shield','cannon','torpedo','radar','bite','flame','axe','jupiter','jump'];
+    for(let i=order.length-1;i>0;i--){const j=this.nextRandom(i+1);[order[i],order[j]]=[order[j],order[i]]}
+    const tick=FRAME*(this.has(99)?4:1);
+    this.mode={type:'final',order,index:0,remain:28*tick,tick,pause:4*FRAME+3*tick};
+    this.until=0;this.p.recharge=0;this.p.dir=1
   }
   orderText(){
-    const m=this.mode,key=m.order[m.index],names={axe:T('Axe','Топор'),fork:T('Fork','Вилка'),jump:T('Jump','Прыжок'),jupiter:T('Jupiter Alpha','Юпитер Альфа'),bite:T('Bite','Укус'),tail:T('Tail','Хвост'),flame:T('Flame','Огонь'),cannon:T('Cannon','Пушка'),torpedo:'X44',shield:T('Shield','Щит')};
-    return 'AROD-7   /   '+(m.index+1)+' · 10     '+names[key]+'    '+m.remain.toFixed(1)
+    const m=this.mode,key=m.order[m.index],names={
+      cable:T('Grapple','Трос'),fork:T('Fork','Вилка'),hypno:T('Hypnosis','Гипноз'),scout:T('Scout','Разведчик'),
+      shield:T('Shield','Щит'),cannon:T('Cannon','Пушка'),torpedo:'X44',radar:T('Radar','Радар'),bite:T('Bite','Укус'),
+      flame:T('Flame','Огонь'),axe:T('Axe','Топор'),jupiter:T('Jupiter Alpha','Юпитер Альфа'),jump:T('Jump','Прыжок')
+    };
+    if(m.remain<=0)return T('Time expired','Время истекло');
+    if(m.pause>0)return m.index?T('Signal accepted','Сигнал принят'):'AROD-7';
+    return 'AROD-7   /   '+(m.index+1)+' · 13     '+names[key]+'    '+m.remain.toFixed(1)
+  }
+  orderStep(dt){
+    const m=this.mode;
+    if(m.pause>0){m.pause=Math.max(0,m.pause-dt);if(!m.pause)sound.play('tap');return}
+    m.remain-=dt;
+    if(m.remain<=0&&m.remain<=(m.next??0)){
+      m.next=m.remain-6*FRAME;
+      this.shots.push({x:KX(260),y:KZ(43),vx:-217,vy:0,hit:100,life:2,owner:false,execution:true});
+      sound.play('pulse')
+    }
   }
   answer(kind){
     const m=this.mode;
-    if(kind===m.order[m.index]){
-      m.index++;m.remain=5.5-this.run.level*.6;sound.play('get');
-      if(m.index===m.order.length){
-        this.mode=null;this.flag('arod');this.burst(770,230,'#fff2cd',85);sound.play('win');
-        this.tell(T('Core offline. Enter the throne room.','Ядро отключено. Войди в тронный зал.'))
-      }
-    }else{m.remain-=1.3;sound.play('bad')}
+    if(m.pause>0||m.remain<=0)return;
+    if(kind!==m.order[m.index]){sound.play('bad');return}
+    m.index++;m.remain=28*m.tick;m.pause=6*m.tick;sound.play('get');
+    if(m.index===m.order.length){
+      this.mode=null;this.flag('arod');this.burst(770,230,'#fff2cd',85);sound.play('win');
+      this.tell(T('Core offline. Press E at the throne.','Ядро отключено. Нажми E у трона.'))
+    }
   }
   scout(){
     const r=this.room,p=this.p;
     if(p.form!==2||!this.has(5))return this.tell(T('Dino requires Z5 from Kafka','Дино нужен Z5 из терминала Кафка'));
-    if(r.id===71&&!this.has(6))return this.tell(T('Get Z6 at the skyport first','Сначала найди Z6 в порту'));
+    if(r.id===71&&!this.has(6))return this.tell(T('Pass the exam on floor 3 for Z6','Получи Z6 на экзамене на этаже 3'));
     if(r.id===115)return this.tell(T('Cyberstyx refuses to face the double.','Киберстикс боится двойника.'));
-    if(p.lock>0||p.air)return;
+    if(p.lock>0||p.air||this.helmet||this.podX)return;
+    if(this.mode?.type==='final'){
+      this.lastAction='scout';this.answer('scout');
+      this.drone={x:p.x-p.dir*87,y:p.y-69,life:24,buzz:0};
+      this.keys.clear();return
+    }
     if(r.id===71&&!this.done('stomach')&&!p.guard)return this.tell(T('Dino • Raise the Globos shield with S before launching','Дино • Перед стартом включи щит «Глобос» клавишей S'));
-    const task=r.droneId?!this.has(r.item):['stomach','pipe','blind'].includes(r.device)&&!this.done(r.device);
-    const walls=r.id===74?[[416,145],[622,264]]:r.id===107?[[350,322],[538,198],[704,128]]:r.id===71?[[715,188],[534,325],[350,148]]:r.id===106?[[365,195],[501,325],[692,223]]:[[395,257],[550,152],[689,304]];
-    if(task&&(r.id===71?p.x<774:p.x>335))return this.tell(T('Launch from the entry side','Запусти со стороны входа'));
-    this.drone={x:p.x,y:p.y-94,blind:r.id===106,task,walls:task?walls:[],target:r.id===71?[183,209]:[884,202],life:this.has(6)?35:24,buzz:0};
-    this.keys.clear();sound.play('switch')
+    const task=r.droneId?!this.has(r.item):['stomach','blind'].includes(r.device)&&!this.done(r.device);
+    const trap=r.id===71,duct=r.id===106;
+    if(task&&r.launch&&(p.x<KX(r.launch[0])||p.x>KX(r.launch[1])))return this.tell(T('Wrong position • stand below the hopper','Неверная позиция • встань под раздатчиком'));
+    if(task&&duct&&p.x>KX(104))return this.tell(T('Launch to the left of the pipe','Запускай слева от трубы'));
+    const target=trap?[KX(16),KZ(137)]:duct?[KX(262),KZ(143)]:[KX(16),KZ(143)];
+    this.drone={x:duct?KX(38):p.x,y:duct?KZ(44):p.y-64,blind:task&&duct,task,target,life:this.has(6)?35:24,buzz:0};
+    this.keys.clear();this.until=0;sound.play('switch')
   }
   droneStep(dt){
-    const d=this.drone,[x,y]=this.vector();
-    let nx=clamp(d.x+x*dt*228,25,975),ny=clamp(d.y+y*dt*228,92,360),blocked=null;
-    for(const [wx,wy] of d.walls){
-      if(Math.abs(nx-wx)<21&&Math.abs(ny-wy)>37){
-        if(Math.abs(d.x-wx)>=21)nx=d.x;
-        else ny=d.y;
-        blocked=wy>d.y?'↓':'↑'
+    const d=this.drone,[x,y]=this.vector(),r=this.room;
+    const nx=clamp(d.x+x*dt*KX(100),KX(8),KX(312)),ny=clamp(d.y+y*dt*146.67,KZ(154),KZ(5));
+    const solid=(X,Y)=>d.blind&&KDuct.some(([l,b,z,t])=>X>KX(l-8)&&X<KX(b+8)&&Y>KZ(t+5)&&Y<KZ(z-5));
+    let blocked='';
+    if(!solid(nx,d.y))d.x=nx;else blocked=solid(nx,d.y-19)?'↓':'↑';
+    if(!solid(d.x,ny))d.y=ny;else blocked=solid(d.x-28,ny)?'→':'←';
+    d.life-=dt;d.buzz-=dt;
+    if(blocked&&d.buzz<0){
+      sound.tone(({'↑':6,'↓':0,'←':2,'→':4})[blocked]);d.buzz=.24;
+      if(this.has(64))this.tell(blocked,.24)
+    }
+    if(d.task&&r.id===71){
+      // Globos stays on while the link to the scout is live.
+      this.p.guard=Math.max(this.p.guard,1.6);
+      for(const s of this.shots)if(!s.owner&&Math.hypot(s.x-d.x,s.y-d.y)<28){
+        s.life=0;d.life-=2;this.burst(d.x,d.y,'#feb651',6)
       }
     }
-    d.x=nx;d.y=ny;d.life-=dt;d.buzz-=dt;
-    if(blocked&&d.buzz<0){
-      sound.tone(blocked==='↑'?6:0);d.buzz=.25;
-      if(this.has(64))this.tell(blocked,.25)
-    }
-    if(d.life<=0){this.drone=null;this.damage(12)}
+    if(d.task&&this.scoutContact(d))return this.dronePulse();
+    if(d.life<=0){if(d.returning)return this.lose();this.recall();this.damage(12)}
+  }
+  scoutContact(d){
+    if(d.returning)return Math.abs(d.x-d.target[0])<KX(11)&&Math.abs(d.y-d.target[1])<22;
+    const [l,b,z,t]=this.room.id===71?[9,22,131,142]:d.blind?[258,267,140,147]:[12,21,140,147];
+    return d.x>=KX(l-8)&&d.x<=KX(b+8)&&d.y>=KZ(t+5)&&d.y<=KZ(z-5)
+  }
+  recall(docked=false){
+    if(this.drone?.returning&&!docked)return this.tell(T("Fly back to Dino","Возвращайся к Дино"));
+    if(docked&&this.drone?.blind)this.flag("blind");
+    if(docked&&this.room.id===74)this.acquire(7);
+    if(this.drone?.pod)this.helmet=true;
+    this.drone=null;this.keys.clear();this.until=0
   }
   dronePulse(){
     const d=this.drone,r=this.room;
-    if(d.task&&Math.hypot(d.x-d.target[0],d.y-d.target[1])<56){
-      if(r.droneId)this.acquire(r.item);else this.flag(r.device);this.drone=null;sound.play('win');this.burst(...d.target,'#60ffdf',44);
-      if(r.id===71){this.foes.length=0;this.run.score+=1000;this.run.cleared.push(71);this.tell(T('POL4 neutralized. Return to the control console.','ПОЛ4 обезврежен. Возвращайся к пульту.'))}
+    if(d.task&&this.scoutContact(d)){
+      if(d.returning)return this.recall(true);
+      this.burst(...d.target,'#60ffdf',28);sound.play('switch');
+      d.pod=r.id===107;d.returning=true;
+      d.target=d.blind?[KX(38),KZ(44)]:[this.p.x+(r.id===71?KX(12):-KX(31)),this.p.y-42];
+      if(r.id===71)this.pit=true;
       return
     }
     for(let e of this.foes)if(Math.hypot(e.x-d.x,e.y-d.y)<64&&e.type!=='POL4')e.freeze=1.5;
@@ -538,59 +699,194 @@ class Kronox {
   }
   move(dt){
     const p=this.p,r=this.room;
-    if(p.charging){
-      p.power=Math.min(1,p.power+dt/.75);
-      if(!this.pressed(p.charging))delete p.charging;
-      else return
-    }
     if(p.swing){
-      let a=p.swing;a.t+=dt;let q=Math.min(a.t/1.09,1);
-      p.x=a.from+(a.to-a.from)*(.5-.5*Math.cos(Math.PI*q));p.y=KFLOOR-108*Math.sin(Math.PI*q);
-      if(q===1){p.swing=null;p.y=KFLOOR}return
+      const a=p.swing,q=Math.min(1,(a.t+=dt)/1.09);
+      p.x=a.from+(a.to-a.from)*(.5-.5*Math.cos(Math.PI*q));
+      p.y=a.start+(a.end-a.start)*q-91*Math.sin(Math.PI*q);
+      if(q===1){p.swing=null;p.y=a.end}
+      return
     }
-    const [dx]=this.vector(),was=p.y;
-    let dir=this.pressed('shift','attack')||p.stun>0||p.morph>0||p.attack>0||this.drone?0:dx;
-    let v=[0,260,289,171][p.form]*(r.mud?(this.has(41)?.96:.66):1)*(this.has(99)?1.23:1);
+    const [dx]=this.vector(),was=p.y,before=p.x;
+    if(p.jet){
+      const thrust=this.pressed('attack','up','shift');
+      p.vy=clamp(p.vy+(thrust?-584:390)*dt,-237,282);
+      p.x+=dx*305*dt;p.y+=p.vy*dt;
+      if(dx)p.dir=dx;
+      if(p.y<177){p.y=177;p.vy=20}
+      if(p.y>456)return this.lose();
+      if(p.x>=982&&r.id===54){
+        const y=p.y,v=p.vy;this.enter(63,7);p.jet=true;p.air=true;p.y=y;p.vy=v;return
+      }
+      p.x=clamp(p.x,r.id===54?126:6,982);
+      if(r.id===63&&p.x>=KX(280)&&p.y>=KZ(22)){
+        p.jet=false;p.air=false;p.y=KZ(22);p.vy=0;p.vx=0;this.tell(T('Boots released','Ботинки сняты'))
+      }
+      return
+    }
+    const twin=this.mirror();
+    if(twin&&twin.boot!=null&&!twin.online){p.move=0;return}
+    let dir=this.pressed('shift','attack')||p.stun>0||p.morph>0||p.attack>0||this.helmet||this.drone?0:dx;
+    const v=[0,260,289,171][p.form]*(r.mud?(this.has(41)?.96:.66):1)*(this.has(99)?1.23:1);
     if(dir&&!p.air)p.dir=dir;
-    const moving=this.ferry(),ride=r.platform&&Math.abs(p.x-this.platformX)<96&&Math.abs(was-(KFLOOR-22))<3;
-    if(ride)p.x+=moving-this.platformX;this.platformX=moving;
+    const moving=this.ferry(),ride=r.platform&&!p.air&&Math.abs(p.x-this.platformX)<52&&Math.abs(was-KZ(21))<2;
+    if(ride)p.x+=moving-this.platformX;
+    this.platformX=moving;
     if(p.air){
       if(dir)p.vx=dir*Math.max(Math.abs(p.vx),v);
       p.x+=p.vx*dt;p.vy+=1450*dt;p.y+=dt*p.vy;
+      if(r.id===54&&p.x>=KX(124)&&p.x<=KX(185)&&p.y>300&&p.vy>0){
+        this.flag('boots');p.jet=true;p.vy=-88;this.until=0;sound.play('get');return
+      }
     }else{
       p.x+=dir*v*dt;
-      if(dir)p.walk+=dt*v*.05;
+      if(dir)p.walk+=dt*v*.05
     }
     p.move=dir;
-    let surface=r.holes.some(([a,b])=>p.x>a&&p.x<b)?625:(r.steps?.find(([l,b])=>p.x>=l&&p.x<=b)?.[2]??KFLOOR);
-    if(r.platform&&Math.abs(p.x-moving)<=96&&was<=KFLOOR+1)surface=KFLOOR-22;
-    if(r.device==='coil'&&Math.abs(p.x-r.x)<48)surface=KFLOOR;
+    let surface=KGround(r,clamp(p.x,0,999));
+    if(p.y>surface+19&&was>surface+19){
+      p.x=before;surface=KGround(r,before);
+      if(!p.air)this.tell(r.id===82?T('Use the spring • E','Используй пружину • E'):T('Jump or use the grapple','Прыгни или используй трос'),.32)
+    }
+    if(this.underRoof(p.x,Math.min(surface,p.y),p.form)){
+      if(this.underRoof(p.x,was,p.form)&&!this.underRoof(before,was,p.form)){
+        p.x=before;surface=KGround(r,before);this.tell(T('Low clearance • Tank','Низкий проход • Танк'),.35)
+      }else if(p.vy<0){p.y=was;p.vy=0}
+    }
+    if(r.platform&&Math.abs(p.x-moving)<52&&was<=KZ(21)+3)surface=KZ(21);
+    if(surface===625&&!p.air&&r.holes.some(([l,b])=>p.x>l&&p.x<b&&b-l<20))surface=was;
     if(p.y>=surface&&p.vy>=0){p.y=surface;p.vy=0;p.air=false}
+    else if(p.y<surface&&!p.air&&surface-was<=19){p.y=surface}
     else if(p.y<surface&&!p.air){p.air=true;p.vx=v*dir;p.vy=0}
-    if(p.y>508){this.lose();return}
+    if(r.id===34&&p.x<KX(95)&&dir<0){this.vertical('down');if(this.room===r){p.x=KX(95);p.y=KZ(61);p.air=false}return}
+    if(p.y>510||(r.water&&p.x>=r.water[0]&&p.x<r.water[1]&&p.y>=r.water[2])){this.lose();return}
     for(const hazard of r.risks){
       const [type,x]=hazard,z=this.hazard(hazard);
-      if(Math.abs(p.x-x)<(type==='press'?52:29)&&z<.43&&(type!=='fire'||p.y>KFLOOR-70)){
+      if(type==='fire'){
+        if(Math.abs(p.x-x)<=KX(56)||this.vents.has(x)){
+          const last=this.vents.get(x)??0,phase=last+dt/hazard[2];
+          if(phase>=1)this.vents.delete(x);else this.vents.set(x,phase);
+          if(last<2/18&&phase>=2/18&&Math.abs(p.x-x)<KX(22)&&p.y>KZ(65))this.damage(4)
+        }
+        continue
+      }
+      if(Math.abs(p.x-x)<(type==='press'?52:29)&&z<.43){
         if(type==='beam'&&this.has(41)&&p.form===3)continue;
-        if(type==='fire'&&this.has(35)&&p.form===3)continue;
         this.damage(type==='press'?41:20)
       }
     }
     if(r.item&&!r.droneId&&Math.abs(r.x-p.x)<55&&!this.has(r.item)&&(r.suspended?p.y<319:p.y>221))this.acquire(r.item);
+    if(this.podX&&!p.morph&&Math.abs(p.x-this.podX)<26){this.podX=null;this.acquire(8)}
     if(r.drop&&this.dropX&&!this.has(r.drop)&&Math.abs(p.x-this.dropX)<66)this.acquire(r.drop);
-    if(r.ceiling&&p.form===1&&p.x>304&&p.x<695){
-      p.x=p.x<500?304:695;this.tell(T('Lower profile required • Dino or Tank','Низкий проход • Дино или Танк'),.65)
+    if(r.id===25&&!this.done('seal'))p.x=Math.min(KX(260),p.x);
+    if(twin)p.x=clamp(p.x,twin.online?KX(64):16,KX(256));
+    if(r.id===118&&this.foes.length)p.x=Math.min(500,p.x);
+    if(this.mode?.type==='final'){
+      p.x=clamp(p.x,32,580);
+      if(this.mode.remain< -1.65)this.lose()
     }
-    if(r.id===25&&!this.done('seal'))p.x=Math.min(r.x-57,p.x);
-    if((r.id===86||r.id===106)&&!this.done(r.device))p.x=Math.min(310,p.x);
+    if(r.id===108&&!this.done('bulkhead'))p.x=Math.min(KX(252),p.x);
+    if(r.id===106&&!this.done('blind'))p.x=Math.min(KX(166),p.x);
     if(r.id===71&&!this.done('stomach'))p.x=Math.max(785,p.x);
     if(r.device==='pressure'&&(!this.done('pressure')||p.form!==3)){
-      if(p.x>=683&&p.x<=769)p.x=p.x<726?682:770;
-      if(p.x>=770&&p.form!==3&&this.done('pressure')&&dir>0)this.tell(T('Only the Tank fits','Здесь проедет только Танк'),.5)
+      if(p.x>=719&&p.x<=880)p.x=p.x<800?718:881
     }
     if(p.x<=16||p.x>=984){
       const side=p.x<500?-1:1;p.x=clamp(p.x,16,984);
       if(!p.air&&dir===side)this.exit(side)
+    }
+  }
+  bossStep(e){
+    const p=this.p,n=Math.floor(e.clock/FRAME);
+    if(n===e.frame)return;
+    e.frame=n;
+    const fire=(speed,hit,angle=0,x=e.x,y=e.y)=>{
+      const a=Math.atan2(p.y-73-y,p.x-x)+angle;
+      this.shots.push({x,y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),hit,life:5,owner:false});sound.play('pulse')
+    };
+    if(e.type==='Double'&&e.boot!=null){
+      e.phase=Math.floor((e.clock-e.boot)/FRAME);
+      if(e.phase>=104)e.online=true;
+      if(e.launch&&e.clock>=e.launch.at){
+        const {own,enemy}=e.launch;e.launch=null;
+        for(const side of [true,false])if(side?own:enemy){
+          const x=side?p.x:e.x;
+          this.shots.push({kind:'torpedo',x,y:p.y-98,vx:(side?1:-1)*p.dir*KX(4)/FRAME,
+            vy:0,hit:100,life:2,owner:side,rocket:true})
+        }
+        sound.play('break')
+      }
+    }else if(e.type==='Sauron7'){
+      if(e.open>0){
+        if(e.open===14)fire(390,19);
+        if(!--e.open)e.wait=26+2*this.nextRandom(4)
+      }else if(p.x>=KX(84)&&p.x<=KX(131)){
+        if((e.wait??=12)<=0)e.open=24;
+        else e.wait--
+      }else e.wait=12
+    }else if(e.type==='AK48'){
+      e.rounds??=8;e.next??=1;
+      if(e.reload>0)e.reload--;
+      if(n>=e.next){
+        fire(KX(15)/FRAME,9,0,KX(132),KZ(48));e.next=n+3;
+        if(!--e.rounds){
+          e.rounds=3+this.nextRandom(10);e.reload=13+2*this.nextRandom(6);e.next=n+e.reload
+        }
+      }
+    }else if(e.type==='Termitator'){
+      if(e.closed>0)e.closed--;
+      if(n>=(e.next??154)){
+        e.closed=9;e.next=n+30+this.nextRandom(39)
+      }
+      if(n>=(e.volley??40)){
+        fire(323,12,0,e.x,e.y-32);e.volley=n+18+this.nextRandom(53)
+      }
+    }else if(e.type==='Gosby'){
+      e.next??=6;
+      if(n===0){e.x=KX(315);e.altitude=KZ(60)}
+      if(n>=e.next){
+        e.phased=!e.phased;
+        if(e.phased)e.next=n+16+2*this.nextRandom(6);
+        else{
+          e.x=KX(23+this.nextRandom(293));e.altitude=KZ(45+this.nextRandom(88));
+          e.next=n+10+2*this.nextRandom(14);
+          if(Math.abs(e.x-p.x)<235)fire(270,12)
+        }
+      }
+    }else if(e.type==='Boozl'){
+      if(n%10===6)fire(521,11,0,KX(141),KZ(61))
+    }else if(e.type==='Skudar'){
+      if(n%24===0||n%24===19)fire(655,20,0,KX(226),KZ(48))
+    }else if(e.type==='POL4'){
+      if(this.intercept){
+        e.x=KX(309-Math.min(80,n*2));
+        if(n===6||n===12)fire(569,55,0,e.x-65,KZ(67));
+        if(n>41)this.lose();
+        return
+      }
+      // The airlock switch opens a pit. It only catches POL4 on a crossing.
+      if(e.fall!=null){
+        if(n-e.fall>=15){
+          e.hp=0;this.flag('stomach');this.run.score+=e.rank;this.shots=[];
+          this.burst(e.x,409,'#ffaa55',42);sound.play('win')
+        }
+        return
+      }
+      const track=[60,73,94,98,114,127,148,152,168,181,202,206,222];
+      e.at??=0;e.step??=1;e.next??=24;e.volley??=6;e.rounds??=2;
+      if(n>=e.next){
+        e.at+=e.step;
+        const stop=e.at===0||e.at===12||e.at===4&&(e.step<0||n===33);
+        if(stop){
+          if(e.at===0||e.at===12)e.step*=-1;
+          else if(e.step<0)e.step=this.nextRandom(2)?1:-1;
+          e.rounds=n===33?2:1+this.nextRandom(2);e.volley=n+9;e.next=n+15+e.rounds*6
+        }else e.next+=3
+      }
+      e.x=KX(track[e.at]);
+      if(this.pit&&(e.at===7||e.at===8)){e.fall=n;return}
+      if(e.rounds&&n>=e.volley){
+        fire(569,55,0,e.x+KX(50),KZ(67));e.rounds--;e.volley+=6
+      }
     }
   }
   enemy(e,dt){
@@ -600,6 +896,7 @@ class Kronox {
     const ranged=e.staticGun||['AK48','Harp','Rolo','Blinzx','Sauron7','Skudar','Grouch','Robodroop','Gosby'].includes(e.type);
     let dist=Math.abs(p.x-e.x);
     const name=e.type;
+    this.bossStep(e);
     if(name==='Djabame'){
       // A squat, a long leap and a pause on landing.
       const phase=(k%3.4)/3.4,flight=clamp((phase-.19)/.51,0,1);
@@ -636,6 +933,7 @@ class Kronox {
       e.x=clamp(e.x+face*dt*(dist>49?(k%1.7<.45?340:120):0),35,965);
       e.y=KFLOOR-39-49*Math.max(0,Math.sin(k*4))
     }else if(name==='Zombie'){
+      e.y=KFLOOR-64;
       e.x=clamp(e.x+face*dt*(dist>144?171:dist<105?-91:0),42,958);
       if(this.room.id!==73&&k>1.34&&!e.released){
         e.released=true;this.shots.push({x:e.x,y:e.y-72,vx:face*328,vy:0,hit:14,life:4,owner:false})
@@ -644,23 +942,14 @@ class Kronox {
       e.x=clamp(e.x+face*dt*(dist>108?145:dist<82?-41:0),45,955);
       e.y=(this.room.id===109?305:286)+10*Math.sin(k*5)
     }else if(e.type==='Double'){
-      if(p.form!==e.form){e.delay+=dt;if(e.delay>1.25){e.form=p.form;e.delay=0}}else e.delay=0;
-      e.x+=clamp(1000-p.x-e.x,-222*dt,222*dt);
+      e.form=p.form;e.x=1000-p.x;e.y=p.y-65;e.dir=-p.dir;
       e.attack=Math.max(0,(e.attack||0)-dt);
-      if(e.echo?.length&&e.echo[0].at<=k){
-        const a=e.echo.shift();
-        if(a.form===e.form){
-          e.attack=.32;e.animLength=.32;e.action=a.kind;e.angle=a.angle;
-          if(['torpedo','cannon','hypno'].includes(a.kind)){
-            const vx=face*Math.cos(a.angle)*431,vy=Math.sin(a.angle)*431;
-            this.shots.push({x:e.x,y:e.y,vx,vy,hit:a.kind==='torpedo'?19:10,life:3,owner:false})
-          }else if(dist<(a.kind==='jupiter'?340:a.kind==='flame'?260:193))this.damage(13)
-        }
-      }
+    }else if(name==='POL4'){
+      if(e.fall!=null)e.y=KZ(17)-64+2.2*(e.frame-e.fall)*(e.frame-e.fall+4)*.94
     }else if(e.type==='Gosby'){
-      e.x=500+381*Math.sin(k*1.49);e.y=245+92*Math.cos(k*2.16);e.phased=Math.sin(k*2)<-.22
+      e.y=e.altitude??KZ(60)
     }else if(e.type==='Termitator'){
-      e.x=705+78*Math.cos(k*2.4);e.y=KFLOOR-66;
+      e.x=KX(227);e.y=KZ(68);
     }else if(e.aerial){
       if(!e.staticGun)e.x=clamp(e.x+face*dt*(dist<65?-61:116),50,950);
       e.y=253+Math.sin(k*2.9)*52
@@ -669,46 +958,72 @@ class Kronox {
       if(e.type==='Khoelmos'){speed=k%3.8<.7?318:58;e.y=KFLOOR-57-59*Math.max(0,Math.sin(4*k))}
       e.x=clamp(e.x+face*dt*speed*(dist>(ranged?282:53)?1:0),42,958);
     }
-    if(e.type==='POL4'){if(!this.drone&&e.clock>3&&e.fire<=0){e.fire=1.5;this.damage(9)}}
-    else if(ranged&&!e.phased&&!(name==='AK48'&&k%3.9>=2.3)&&!(name==='Vopapiersvp'&&dist>220)&&(e.fire-=dt)<=0){
+    if(ranged&&!e.phased&&!['POL4','Sauron7','Termitator','AK48','Boozl','Skudar','Gosby'].includes(name)&&!(name==='Vopapiersvp'&&dist>220)&&(e.fire-=dt)<=0){
       const angle=name==='Blinzx'?Math.PI/2:Math.atan2(p.y-74-e.y,p.x-e.x),speed=(e.rank>=150?284:207)+this.run.level*16;
       const spread=e.type==='Termitator'?[-.28,0,.28]:e.type==='Grouch'||e.type==='Skudar'?[-.13,.13]:[0];
       for(const a of spread)this.shots.push({x:e.x,y:e.y,vx:speed*Math.cos(angle+a),vy:speed*Math.sin(angle+a),hit:e.rank>=160?13:7,life:5,owner:false});
       e.fire=(name==='Blinzx'?.47:name==='Blacky'?.63:name==='AK48'?.32:1.85)-.08*(this.run.level-1);sound.play('pulse')
     }
-    if(e.type==='POL4')e.fire-=dt;
-    if(!e.phased&&!e.buried&&Math.abs(e.x-p.x)<68&&Math.abs(e.y-(p.y-70))<107&&e.clock>.5)this.damage(e.rank>=150?15:7)
+    if(!e.aerial&&['Harp','Chic','Grouch','Carryl','Djabame','Gromx','Gromalin','Razor','Zlorus','Zombie'].includes(name)){
+      const surface=KGround(this.room,clamp(e.x,0,999));if(surface<500)e.y+=surface-KFLOOR
+    }
+    if(e.type!=='Double'&&!e.phased&&!e.buried&&Math.abs(e.x-p.x)<68&&Math.abs(e.y-(p.y-70))<107&&e.clock>.5)this.damage(e.rank>=150?15:7)
   }
   update(dt){
     if(this.menu||this.command)return;
     const p=this.p;
     this.age+=dt;this.time+=dt;this.run.playTime+=dt;this.edgeWait-=dt;
     for(let k of ['morph','lock','stun','attack','inv','guard','recharge','hook'])p[k]=Math.max(0,(p[k]||0)-dt);
-    if(this.mode?.type==='final'&&(this.mode.remain-=dt)<=0){this.mode.index=0;this.mode.remain=6;this.damage(21)}
+    if(this.mode?.type==='final'&&!this.drone)this.orderStep(dt);
+    if(this.bubble){
+      const b=this.bubble;
+      if(!b.fall){
+        b.x=KX(160+3*Math.sin(this.age*.85));b.y=KZ(122+6*Math.cos(this.age*.92))
+      }else{
+        b.y+=dt*320;
+        if(Math.abs(p.x-b.x)<54&&b.y>p.y-123&&b.y<=p.y){this.acquire(99);this.bubble=null}
+        if(b.y>p.y){this.bubble=null;this.tell(T('Missed • re-enter the chamber','Мимо • войди в зал ещё раз'))}
+      }
+    }
     if(this.room.sweep&&(this.sweepWait-=dt)<=0){
       const reverse=this.room.id===65;
       this.shots.push({x:reverse?10:990,y:reverse?286:308,vx:reverse?260:-232,vy:0,life:5,hit:30,owner:false});
       this.sweepWait=2.35
     }
     if(this.drone)this.droneStep(dt);
-    else if(this.pressed('attack','shift')&&!p.air&&!p.morph&&!p.charging)this.directional();
+    else if(!p.jet&&this.pressed('attack','shift')&&!p.air&&!p.morph&&!p.charging)this.directional();
     if(this.menu)return;
     this.move(dt);
     if(this.menu)return;
     for(const e of this.foes)this.enemy(e,dt);
     for(const b of this.shots){
+      if(b.execution)b.vx=Math.max(-2100,b.vx-dt*1680);
+      if(b.rocket)b.vx=Math.sign(b.vx)*Math.min(1250,Math.abs(b.vx)+dt*1740);
       b.x+=dt*b.vx;b.y+=dt*b.vy;b.life-=dt;
       if(b.owner){
+        if(this.bubble&&!this.bubble.fall&&Math.hypot(this.bubble.x-b.x,this.bubble.y-b.y)<43){
+          this.bubble.fall=1;b.life=0;this.burst(this.bubble.x,this.bubble.y,'#95fdfc',33);sound.play('break')
+        }
+        if(this.room.id===108&&!this.done('bulkhead')&&b.vx>0&&b.x>=KX(260)){
+          if(b.kind==='torpedo'&&!--this.run.bulkhead)this.flag('bulkhead');
+          this.burst(KX(260),b.y,'#ffa347',b.kind==='torpedo'?28:5);b.life=0
+        }
         if(this.room.id===25&&b.kind==='torpedo'&&b.vx>0&&b.x>=884&&!this.done('seal')){
           this.flag('seal');this.burst(881,321,'#ffaa66',44);sound.play('break');b.life=0
         }
         for(const e of this.foes){
+          if(e.type==='Termitator'){
+            if(Math.abs(b.x-KX(229))<20&&Math.abs(b.y-KZ(100))<16){
+              this.strike(e,b.kind,b.hit);b.life=0;break
+            }
+            continue
+          }
           if(Math.abs(b.x-e.x)<48&&Math.abs(b.y-e.y)<(e.aerial?61:59)){
             this.strike(e,b.kind,b.hit);b.life=0;break
           }
         }
       }else if(Math.abs(p.x-b.x)<33&&b.y<=p.y&&b.y>=p.y-(p.form===3?112:150)){
-        this.damage(b.hit);b.life=0
+        if(b.rocket||b.execution)this.lose();else this.damage(b.hit);b.life=0
       }
     }
     this.shots=this.shots.filter(b=>b.life>0&&b.x>-5&&b.x<1005&&b.y>0&&b.y<500);

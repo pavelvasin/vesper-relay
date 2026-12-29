@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 const saves=new Map(),math=Object.create(Math);
-let seed=124;
+let seed=+(process.argv[3]||124);
 math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 const ctx=vm.createContext({structuredClone,Math:math,T:en=>en,sound:{play(){},tone(){}},
   read:(name,def)=>saves.has(name)?structuredClone(saves.get(name)):def,
@@ -18,7 +18,13 @@ const fail=msg=>{throw new Error([msg,id(),p.form,Math.round(p.x),Math.round(p.y
 const step=()=>{g.update(1/120);if(!p.hp)fail('Died')};
 const until=(predicate,max=12)=>{for(let i=0;i<max*120;i++){if(predicate())return;step()}fail('Timeout '+predicate)};
 const wait=s=>{for(let i=0;i<120*s;i++)step()};
-const down=k=>g.key(k,true), up=k=>g.key(k,false),tap=k=>{down(k);up(k)};
+// The inverter changes horizontal movement and attacks, but not Cyberstyx.
+const held=new Map();
+const down=k=>{
+  const raw=g.has(41)&&!g.drone?({left:'right',right:'left',ne:'nw',nw:'ne',se:'sw',sw:'se'})[k]||k:k;
+  held.set(k,raw);g.key(raw,true)
+};
+const up=k=>{g.key(held.get(k)||k,false);held.delete(k)},tap=k=>{down(k);up(k)};
 const press=(key,untilDone)=>{down(key);until(untilDone);up(key)};
 const ready=()=>until(()=>!p.lock&&!p.stun&&!p.morph&&!p.air&&!p.swing);
 function form(n){
@@ -39,7 +45,12 @@ function cross(d=1){
   if(process.env.TRACE)console.log(was,'->',id(),p.hp);
 }
 function lift(floor,side=1){
-  assert.equal(id(),29);use(floor+Number(g.done('underworld')));assert.equal(g.run.floor,floor);if(side>0&&!g.done('trap'))until(()=>g.patrol()!==floor&&g.run.playTime%8<4.8,17);cross(side)
+  assert.equal(id(),29);
+  while(side>0&&!g.done('stomach')&&g.patrol()===floor){
+    const detour=floor===4?0:4;
+    use(detour);cross();cross(-1);assert.equal(id(),29)
+  }
+  use(floor+Number(g.done('underworld')));assert.equal(g.run.floor,floor);cross(side)
 }
 function face(x){
   const k=p.x<x?'right':'left';
@@ -56,17 +67,26 @@ function fight(){
     if(['Skudar','Vopapiersvp'].includes(t)){n=1;weapon='jupiter'}
     if(['Cracouzak','Double','Termitator','AK48','Sauron7','Robodroop'].includes(t))weapon='torpedo';
     if(t==='AK48'){
-      form(2);until(()=>e.clock>1.1);tap('shield');form(1);walk(224);
-      until(()=>e.clock>=2.32);n=1;weapon='jupiter'
+      form(2);until(()=>e.clock>.55);tap('shield');form(1);walk(224);
+      until(()=>e.reload>0);n=1;weapon='jupiter'
     }
     if(t==='Zlorus'){form(2);walk(id()===20?483:233)}
     if(t==='Blacky'){form(2);ready();until(()=>!p.recharge);tap('shield');walk(645);weapon='bite';n=2}
-    if(t==='XYL5'||t==='XYLO1'){form(1);walk(t==='XYL5'?354:239);weapon='diagonal'}
+    if(id()===40)n=3;
+    if(t==='XYL4'){form(1);walk(370);ready()}
+    if(t==='XYL5'||t==='XYLO1'){form(1);walk(t==='XYL5'?267:239);weapon='diagonal'}
     if(t==='Skudar'||t==='Vopapiersvp'){form(1);walk(e.x-320)}
     if(t==='Gosby'){n=1;weapon='jupiter';form(2);walk(500);tap('shield');form(1)}
-    if(t==='Double'){form(1);walk(389)}
+    if(t==='Sauron7'){form(1);walk(322);form(2);tap('shield');form(3)}
+    if(t==='Boozl'){form(2);tap('shield');ready()}
+    if(t==='Termitator'){form(1);walk(500);form(2);ready();tap('shield');form(3);weapon='diagonal'}
+    if(t==='Double'){
+      form(1);walk(250);ready();tap('attack');until(()=>e.online);
+      form(3);assert(g.has(41));down('shift');tap('se');up('shift');
+      until(()=>!g.foes.includes(e));ready();continue
+    }
     form(n);ready();face(e.x);
-    if((n===3||weapon==='hypno')&&g.has(6)&&!['Termitator','Sauron7','Boozl'].includes(t)){
+    if((n===3||weapon==='hypno')&&g.has(6)&&id()!==40&&!['Termitator','Sauron7','Boozl'].includes(t)){
       until(()=>!p.recharge);
 
       form(2);tap('shield');ready();form(n)
@@ -74,15 +94,12 @@ function fight(){
     const time=g.time;
     while(g.foes.includes(e)){
       if(g.time-time>38)fail('Combat timeout');
-      if(t==='Double'&&p.form===e.form){
-        form(1);while(e.form!==1&&g.foes.includes(e)){if(!p.lock)tap('jupiter');step()}form(3)
-      }
-      if(!p.stun&&!p.lock&&!e.phased){
+      if(!p.stun&&!p.lock&&!e.phased&&(t!=='AK48'||e.reload>0)&&(t!=='Sauron7'||e.open>0)){
         face(e.x);
         if(weapon==='diagonal'){down('shift');tap('ne');up('shift')}
         else if(weapon==='bite')tap('attack');
         else if(t==='Boozl'&&e.clock>=2.45&&!p.recharge)tap('shield');
-        else if((t==='Termitator'||t==='Sauron7')&&e.clock>(t==='Termitator'?1.75:1.21)&&!p.recharge){form(2);tap('shield');form(3)}
+        else if(t==='Sauron7'&&e.clock>1.21&&!p.recharge){form(2);tap('shield');form(3)}
         else if(weapon==='flame'){down('shift');tap('up');up('shift')}
         else if(weapon==='torpedo'&&e.hp<=10&&t!=='Cracouzak')tap('attack');
         else tap(weapon)
@@ -96,10 +113,29 @@ function drone(){
   if(!d)fail('Launch failed');
   const steer=(axis,x)=>{
     const sign=Math.sign(x-d[axis]);
-    if(Math.abs(x-d[axis])>2)press(axis==='x'?(sign===1?'right':'left'):(sign===1?'down':'up'),()=>sign*(d[axis]-x)>=-1);
+    if(Math.abs(x-d[axis])>2)press(axis==='x'?(sign===1?'right':'left'):(sign===1?'down':'up'),()=>!g.drone||sign*(d[axis]-x)>=-1);
   };
-  for(const [x,y] of d.walls){steer('y',y);steer('x',x+(id()===71?-40:40))}
-  steer('y',d.target[1]);steer('x',d.target[0]);tap('attack');
+  if(id()===106){
+    const waypoints=[[38,44],[38,91],[124,91],[124,62],[180,62],[180,92],
+      [225,92],[225,122],[282,122],[282,94],[312,94],[312,143],[262,143]];
+    for(const [i,point] of waypoints.entries()){
+      if(!i)continue;
+      const x=point[0]!==waypoints[i-1][0];
+      steer(x?'x':'y',x?point[0]*3.125:436-2.2*point[1])
+    }
+    assert(d.returning);tap('scout');assert(g.drone);
+    for(let i=waypoints.length-2;i>=0;i--){
+      const x=waypoints[i][0]!==waypoints[i+1][0];
+      steer(x?'x':'y',x?waypoints[i][0]*3.125:436-2.2*waypoints[i][1])
+    }
+  }else{
+    down('left');steer('y',d.target[1]);until(()=>d.returning);up('left');
+    if(id()===71){assert(g.pit);assert(!g.done('stomach'))}
+    steer('y',d.target[1]);steer('x',d.target[0]);
+    if(id()===71)until(()=>g.done('stomach'));
+    if(id()===107){assert(g.helmet);form(1);walk(g.podX)}
+  }
+  assert(!g.drone);
   assert(g.room.droneId?g.has(g.room.item):g.done(g.room.device));
 }
 function transit(){
@@ -112,23 +148,43 @@ function transit(){
   }
   if(r.sweep){form(1);down('right');while(id()===r.id&&p.x<980){if(!p.lock&&g.shots.some(s=>Math.abs(p.x-s.x)<185))tap('fork');step()}up('right')}
   if(r.suspended){form(1);walk(222);tap('up');ready();assert(g.has(2))}
-  if(!r.holes.length)return;
+  if([21,37,43].includes(id())){form(1);walk(({21:378,37:432,43:544})[id()]);tap('cable');ready();return}
+  if(id()===38){form(1);walk(627);tap('up');ready();return}
+  if([39,40,41,42,44].includes(id())){form(3);return}
+  if(id()===54){
+    form(1);walk(98);tap('up');until(()=>p.jet);
+    down('right');
+    for(let j=0;j<1500&&p.jet;j++){
+      if(id()===63&&p.x>861)up('attack');
+      else if(p.y+p.vy*.2>295)down('attack');else up('attack');
+      step()
+    }
+    up('right');up('attack');assert.equal(id(),63);assert(!p.jet);return
+  }
+  if(id()===23){form(1);walk(288);tap('up');ready();return}
+  if(id()===55){form(1);walk(313);tap('up');ready();return}
+  if(id()===58){form(1);walk(78);tap('up');ready();walk(543);tap('cable');ready();return}
+  if(id()===59){
+    form(1);walk(339);until(()=>g.platformX>695&&g.platformX<716);
+    tap('up');until(()=>!p.air);until(()=>g.platformX>680);tap('up');ready();return
+  }
+  if(id()===7){form(1);walk(336);tap('up');ready();return}
+  if(id()===34)return;
+  if(id()===74||id()===76||id()===82||id()===83||id()===85||id()===86||id()===87||id()===88||id()===110||[92,97,101].includes(id()))return;
+  if(!r.holes.some(([a,b])=>b-a>=20))return;
   form(1);ready();
   for(const [a,b] of r.holes){
     if(id()===46&&a>500){use();assert.equal(save().at,46)}
-    if(r.platform&&!r.boots){
-      walk(a-6);until(()=>g.ferry()<a+65);walk(a+53);
-
-      until(()=>g.ferry()>b-65);walk(b+55)
-    }else if(r.device==='coil')use();
-    else{walk(a-14);if(r.boots){down('up');wait(.8);up('up')}else tap(r.cable?'cable':'up')}
+    walk(Math.max(22,a-14));tap(r.cable?'cable':'up');
     ready();if(p.x<b)fail('Missed jump')
   }
 }
 function room(){
   const r=g.room;
-  fight();ready();transit();
-  if(r.ceiling)form(2);
+  if(id()===80){form(1);walk(167);tap('up');ready()}
+  if(id()===60)transit();
+  fight();ready();if(id()!==60)transit();
+  if(r.id===40)form(3);
   if(r.device==='pressure'){assert(g.done('pressure'));form(3)}
   if(r.device==='alog'){
     form(1);if(id()!==46)use();
@@ -140,23 +196,27 @@ function room(){
   }
   if(r.device==='seal'){walk(g.dropX);assert(g.has(3));form(3);ready();tap('torpedo');until(()=>g.done('seal'))}
   if(r.device==='wx'){form(1);for(let i=0;i<4;i++)use(i)}
-  if(['kafka','undo','isaak'].includes(r.device)){form(1);use(0)}
+  if(r.device==='master'){form(1);use(1,4);assert(g.run.systems[1])}
+  if(['kafka','isaak'].includes(r.device)){form(1);use(0)}
   if(r.device==='words'){form(1);use(2)}
   if(r.device==='pair'){form(1);use(0);walk(r.pair[1]);tap('use');g.select(0);assert.equal(g.run.pressure,137)}
-  if(['pipe','blind','cache'].includes(r.device)){walk(212);drone()}
+  if(['blind','cache'].includes(r.device)){walk(r.device==='blind'?137:r.x);drone()}
+  if(id()===74){form(1);walk(542);tap('cable');ready()}
+  if(id()===75){form(1);walk(535);tap('up');ready()}
+  if(id()===76){form(1);walk(93);tap('up');ready();walk(395);tap('up');ready();walk(738);face(991);ready();tap('cable');ready()}
+  if(id()===82){form(1);walk(88);tap('up');ready();use();ready()}
+  if([83,85,86,87,92,97,101,110].includes(id())&&(id()!==87||p.x<288)){form(1);ready();face(980);tap('up');ready()}
+  if(id()===86){form(1);walk(490);tap('up');ready()}
   if(r.device==='piano'){
     use();for(const n of g.notes)tap(String(n+1));assert(g.done('piano'))
   }
-  if(r.device==='arod'){
-    use();
-    for(const key of g.mode.order){
-      form(({axe:1,fork:1,jump:1,jupiter:1,bite:2,tail:2,flame:2,cannon:3,torpedo:3,shield:2})[key]);
-      ready();
-      if(key==='flame'){down('shift');tap('up');up('shift')}
-      else tap(({axe:'attack',jump:'up',bite:'attack',cannon:'attack'})[key]||key);
-      ready()
-    }
-    assert(g.done('arod'))
+  if(id()===108){
+    form(3);walk(485);ready();tap('attack');ready();assert.equal(g.run.bulkhead,3);
+    for(let n=2;n>=0;n--){tap('torpedo');until(()=>g.run.bulkhead===n);ready()}
+    assert(g.done('bulkhead'))
+  }
+  if(id()===126){
+    form(3);walk(500);ready();down('shift');tap('up');up('shift');until(()=>g.has(99))
   }
   if(g.has(6)&&r.id>=111&&r.id<=125)until(()=>!p.recharge);
   cross()
@@ -165,6 +225,7 @@ function reach(dest){for(let i=0;id()!==dest&&i<135;i++)room();assert.equal(id()
 function back(dest){
   form(1);
   while(id()!==dest){
+    if(id()===88&&p.x>770){form(1);walk(920);tap('up');ready()}
     if(g.room.sweep){const was=id();form(1);down('left');while(id()===was){if(!p.lock&&g.shots.some(s=>Math.abs(p.x-s.x)<185))tap('fork');step()}up('left');continue}
     for(const h of g.room.risks.slice().reverse()){
       if(h[0]==='beam')form(3);
@@ -175,11 +236,9 @@ function back(dest){
 }
 reach(29);lift(4);form(1);use();back(29);lift(2);reach(52);form(1);use(0,0);use(1,0);use(2,0);back(29);lift(4);form(1);use();back(29);
 lift(3);reach(67);form(1);use(2,1,0,1,0,0,0);assert(g.done('exam'));back(29);
-lift(0);reach(70);form(1);use(0);use(1);use(2,0);use(3,(8-g.run.spot)%5);
-assert(g.done('trap'));back(29);
-lift(1);reach(33);form(1);use();ready();use();assert.equal(id(),34);
+assert(g.has(6));lift(1);reach(33);form(1);use();ready();use();assert.equal(id(),34);
 reach(49);use();lift(4);reach(62);use();
-lift(4,-1);drone();cross();lift(0);reach(70);form(1);use(0);back(29);
+lift(0,-1);drone();cross();lift(0);reach(70);form(1);use(0);back(29);
 lift(-1);reach(87);
 for(const [shaft,dir,first,last] of [[88,'up',97,100],[87,'down',101,105],[87,'up',92,96]]){
   if(id()>shaft)back(shaft);else reach(shaft);walk(g.room.x);tap(dir);assert.equal(id(),first);
@@ -188,11 +247,21 @@ for(const [shaft,dir,first,last] of [[88,'up',97,100],[87,'down',101,105],[87,'u
     if([96,100,104,105].includes(i))use(0);
     if(i<last)cross()
   }
-  back(first);walk(g.room.x);tap('down');assert.equal(id(),shaft)
+  back(first);form(1);walk(799);tap('up');ready();walk(g.room.x);tap('down');assert.equal(id(),shaft)
 }
 assert.equal(g.run.pressure,138);
-reach(110);form(1);use();assert.equal(id(),127);
-reach(128);use();assert.equal(g.menu.title,'AROD-8');
+reach(110);form(1);walk(178);tap('up');ready();use();assert.equal(id(),127);
+reach(128);assert.equal(g.mode.order.length,13);
+for(const key of g.mode.order){
+  until(()=>!g.mode.pause);
+  form(({axe:1,fork:1,jump:1,jupiter:1,cable:1,bite:2,scout:2,hypno:2,flame:2,cannon:3,torpedo:3,radar:3,shield:2})[key]);
+  ready();
+  if(key==='flame'){down('shift');tap('up');up('shift')}
+  else if(key==='scout'){tap(key);tap(key)}
+  else tap(({axe:'attack',jump:'up',bite:'attack',cannon:'attack'})[key]||key);
+  ready()
+}
+assert(g.done('arod'));use();assert.equal(g.menu.title,'AROD-8');
 assert.equal(g.run.visits.length,130);
 assert.equal(g.run.gear.length,12);
 for(const r of Object.values(rooms)){
