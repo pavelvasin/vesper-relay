@@ -1,8 +1,8 @@
 # Vesper Relay · Kronox
 
-**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.4.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
+**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.5.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
 
-[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.4.0)
+[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.5.0)
 
 Choose **Play Kronox** and a difficulty to start the main expedition. Kenrae has linked his mind to a machine with three bodies. Cross the wetlands, track POL4 through the city, restart the foundry and face Isaak’s trials in five pyramids. Screen numbers identify locations on the map. The first route runs **1 → 129 → 130 → 2**.
 
@@ -21,6 +21,22 @@ Play with a keyboard. Move with the arrows, use **E** or **Enter** at consoles, 
 Some moves need KYO cartridges. The manual tracks the modules you have. Stand under an **ALOG 11** as Cyborg and press **E** to restore power and write the expedition’s single save. The browser, offline HTML and Mac app store progress locally and may have different saves.
 
 In Arcade use A/D or the arrows to move, Space to jump, J to attack, Shift to dash and E for the scout. The form order there is Cyborg, Tank, Dino. See the Arcade manual for remapping.
+
+## Changes in 3.5
+
+**Screen 002** · Step down from the ledge, press **2** for Dino and face Gromx. Stand on the amber mark. When it turns turquoise, hold **Space**. Two bites deal four damage each against six HP. If Gromx is under the jaws, step back and turn. **B** strikes behind you. Tank rounds bounce off the armor. The axe and fork pass over the creature on level ground.
+
+Open the illustrated KYO collection with **I** or the KYO counter. An installed module has a check mark. Each of the twelve cartridges has its own emblem. Enemy portraits now show current and maximum health, damage and blocks. A shield marks protected targets. Swarms and POL4 show their special conditions.
+
+A hit can interrupt a transformation request. Once the change starts, the body leaves the line of fire for seven simulation frames. On 118, fire horizontally at the lower launcher. Dino's flame can disable the upper one. On 125, a shot fired before Skudar falls can still hit after the explosion. Time Jupiter's discharge to intercept it.
+
+### How we checked
+
+The comparison used a locally supplied DOS copy running in a compatible interpreter. The release includes only new artwork, the game and regression checks. The opening route **1 → 129 → 130 → 2 → 3** reproduced 1,145 successive random draws without resetting the seed. Keyboard inputs were timed for each engine. The route finished with 86 HP and 170 points.
+
+In room 065, two charges cross the corridor at different heights. Stop just outside their paths and hold **F** as Cyborg to parry both. Their six-frame cycle and contact damage follow the DOS observations. The parry is retained from Vesper Relay and has not been verified in DOS.
+
+Two linked tests check 5,392 and 11,673 random draws across all 130 room entrances, through simulation frames 32 and 64 respectively. Starting positions and health are controlled. The generator carries its state across the room boundaries. We also compared 2,940 transformation scenarios and 240 longer sequences on nine arenas, plus 2,464 discharge and projectile combinations on 125. The full campaign tests below demonstrate completion in this edition. Longer encounters, movement at screen edges and the exact order of random events over a whole DOS playthrough can still differ.
 
 ## Changes in 3.4
 
@@ -76,6 +92,14 @@ node tests/random.mjs
 node tests/swarm.mjs
 node tests/impact.mjs
 node tests/motion.mjs
+node tests/crossfire.mjs
+node tests/entries.mjs
+node tests/djabame.mjs
+node tests/grom.mjs
+node tests/wings.mjs
+node tests/blinzx.mjs
+node tests/rolo.mjs
+node tests/razor.mjs
 node tests/campaign.mjs
 ```
 

@@ -222,7 +222,8 @@ const Armor=(()=>{
     const bite=action==='bite'?power:0,flame=action==='flame'?power:0;
     const tail=action==='tail'?power:0,breath=sin(3*t)*1.8;
     const x=-20+17*bite,y=-76+move*4*cos(2*phase)+fold*24;
-    const hx=x+59+32*bite+9*move,hy=y-53+breath+23*bite-8*flame;
+    const lunge=v.reach!=null&&v.reach>0;
+    const hx=x+59+(32+(v.reach||0))*bite+9*move,hy=y-53+breath+(lunge?66:23)*bite-8*flame;
     leg(x+5,y,true,true);
     at(x,y-1,.13*move*sin(phase)-.16+.06*sin(3*t)+tail*.79,()=>{
       sprite(12,0,0,141,56,0,.95,.55);
@@ -232,7 +233,7 @@ const Armor=(()=>{
     for(let i=1;i<5;i++)sprite(2,(x+42)*(1-i/5)+hx*i/5,(y-21)*(1-i/5)+hy*i/5,39,22,.29);
     sprite(11,x,y,117,76,.09+.05*cos(phase)*move,.21,.65);
     at(hx,hy,-.06+move*.13+sin(4*t)*.034+bite*.23,()=>{
-      const open=.03+max(0,sin(4*t))*.07+.63*(bite+flame);
+      const open=.03+max(0,sin(4*t))*.07+.63*((lunge?bite*max(.05,1-10*max(0,fraction-.39)):bite)+flame);
       if(flame)beam(53,4,209*flame+55,3,fire,17);
       sprite(10,0,0,82,30,open,.14,.36);
       sprite(9,0,0,99,62,-open*.26,.22,.68);
@@ -312,7 +313,7 @@ const Armor=(()=>{
     Rolo:21,Drax:23,Blinzx:23,Cervax:23,Carryl:24,Cracouzak:24,Zlorus:25,Gosby:26,
     Chic:27,Zombie:27,Grouch:28,Polyglot:28,XYL4:30,XYL5:30,XYLO1:30,Blacky:31,AK48:31,
     POL4:32,Termitator:33,Vopapiersvp:34,Skudar:34,Razor:34,Boozl:35,Robodroop:28,Sauron7:31};
-  const sizes={Djabame:134,Gromx:111,Gromalin:171,Khoelmos:182,Zlorus:163,Buzzy:99,Gromlo:92,Harp:126,
+  const sizes={Djabame:202,Gromx:111,Gromalin:171,Khoelmos:182,Zlorus:163,Buzzy:99,Gromlo:92,Harp:126,
     Rolo:124,Blinzx:126,Drax:113,Carryl:130,Cracouzak:201,Cervax:185,Gosby:185,POL4:212,Termitator:243,Boozl:214,
     AK48:194,Sauron7:196,Blacky:155,XYL4:116,XYL5:151,XYLO1:175};
   function wildlife(e,id,w,ground,bottom){
@@ -324,7 +325,8 @@ const Armor=(()=>{
     }
     function paw(part,x,y,toe,far,back,offset=0){
       const f=contact(travel+offset*w,w*.41,far);
-      const X=move*f.x,Y=-move*f.lift*w*.087;
+      const swipe=part===39&&e.windup;
+      const X=move*f.x+(swipe?w*(.56*(e.lunge||0)-.06):0),Y=-move*f.lift*w*.087-(swipe?13:0);
       const footX=({39:.61,40:.84,42:.71,43:.09,46:.42,47:.1})[part];
       const ax=(footX-x)*w,ay=(toe-y)*h;
       const a=-X*ay/(ax*ax+ay*ay)*(back?.82:.91);
@@ -332,15 +334,17 @@ const Armor=(()=>{
       pivot(part,x,y,a,dx,dy,far?'#0f091e5c':shade)
     }
     if(id===18){
-      const k=min(1,air/90),rise=cos(e.clock*1.848)*k;
+      const k=min(1,air/90),rise=cos(e.clock*1.848)*k+(e.windup?.94:0);
       pivot(37,.5,.72,-rise*.12,0,5+bob);
       pivot(36,.34,.54,k*.52,0,4);
       glow(w*.21,-h*.42+bob,15+5*sin(5*t),'#ff9412',.34);
-      if((t%4)<.12)circle(w*.28,-h*.73,7,'#67492a',0,3)
+      if(e.windup)glow(w*.34,-h*.69,24,'#b2fc77',.83)
     }else if(id===19){
       circle(-.08*w,-h*.29,w*.35,'#331928',0,.128*h);
       paw(40,.75,.68,.91,true,false);
-      pivot(38,.33,.64,.02*cos(ph)*move,0,bob+1);
+      const wind=e.windup?1:0,attack=e.lunge||0;
+      pivot(38,.33,.64,.02*cos(ph)*move-wind*.14+attack*.29,attack*w*.2-wind*4,bob+1-3*wind);
+      if(wind)glow(w*(.32+attack*.19),-h*.54,11+attack*11,'#ff772f',.77);
       paw(39,.44,.56,.96,false,false)
     }else if(id===20){
       for(const far of [true,false]){
@@ -369,7 +373,7 @@ const Armor=(()=>{
     setup(ctx,{...e,travel:(e.odometer||0)/scale},time);
     if(e.buried){c.beginPath();c.rect(0,0,1000,ground);c.clip()}
     const air=e.aerial||id===30||id===21||id===26||id===35;
-    const bottom=id===33?e.y-70.4+w*.533:air?e.y+42:id===32?e.y+64:e.buried?ground+54:id===18?e.y+64:id===20?Math.min(e.y+57,ground):id===24&&e.type==='Carryl'?Math.min(e.y+60,ground):e.type==='Razor'?e.y+39:ground;
+    const bottom=id===33?e.y-70.4+w*.533:air?e.y+42:id===32?e.y+64:e.buried?ground+84*(1-(e.rise??0)):id===18?ground:id===20?Math.min(e.y+57,ground):id===24&&e.type==='Carryl'?Math.min(e.y+60,ground):e.type==='Razor'?e.y+39:ground;
     if(ground<500&&!e.buried)circle(e.x,ground+2,w*(air?.28:.42),'#040d1977',0,7);
     if(id===33){
       for(let j=-3;j<=3;j++){
@@ -445,5 +449,16 @@ const Armor=(()=>{
     paint(x,{form,walk:time*5,move:cycle<3.5,angle:form===3?-.17+.13*sin(time*2):0,action:act?['','axe','bite','cannon'][form]:'',progress:(cycle-3.95)/.85,axe:true},time);
     x.restore()
   }
-  return {paint,exhibit,foe,contact,ready}
+  // Crop the actual face on each sheet so the target display matches the creature.
+  const faces={18:[.74,.29,.57],19:[.76,.43,.59],20:[.79,.53,.57],21:[.79,.39,.56],
+    23:[.78,.35,.62],24:[.62,.42,.66],25:[.74,.26,.59],26:[.78,.27,.57],
+    27:[.6,.24,.57],28:[.6,.26,.64],30:[.73,.53,.67],31:[.47,.27,.66],
+    32:[.5,.56,.71],33:[.52,.42,.68],34:[.51,.25,.61],35:[.54,.23,.53]};
+  function portrait(context,type,size){
+    const id=species[type]??0,tile=atlas[id];
+    if(!tile)return;
+    const [x,y,k]=faces[id]||[.5,.47,1],s=size/(Math.max(tile.width,tile.height)*k);
+    context.drawImage(tile,-x*tile.width*s,-y*tile.height*s,tile.width*s,tile.height*s)
+  }
+  return {paint,exhibit,foe,contact,ready,portrait}
 })();

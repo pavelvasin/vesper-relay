@@ -5,7 +5,7 @@ const ctx=vm.createContext({structuredClone,T:en=>en,read:()=>null,storeLocal:()
 for(const name of ['../route','../kronox'])vm.runInContext(readFileSync(new URL(name+'.js',import.meta.url),'utf8'),ctx);
 const [Game,KX,KZ]=vm.runInContext('[Kronox,KX,KZ]',ctx);
 const load=(id=71,form=2)=>{
-  const g=new Game();g.run.gear=[5,6,35];g.p.form=form;g.enter(id,375);g.edgeWait=0;return g
+  const g=new Game(1,null,188);g.run.gear=[5,6,35];g.p.form=form;g.enter(id,375);g.edgeWait=0;return g
 };
 const tap=(g,key)=>{g.key(key,true);g.key(key,false)};
 const run=(g,n,dt=1/120)=>{while(n-->0)g.update(dt)};
@@ -42,7 +42,7 @@ for(const form of [1,2,3]){
 }
 for(let shield of [false,true]){
  const g=load();if(shield){tap(g,'shield');run(g,48)}tap(g,'scout');assert(g.drone);
- run(g,660);assert.equal(g.p.hp,shield?100:0)
+ run(g,2400);assert.equal(g.p.hp,shield?100:0)
 }
 for(const action of ['attack','3','right']){
  const g=load();tap(g,'shield');run(g,600);assert(g.p.guard);g.key(action,true);run(g,2);assert(!g.p.guard)

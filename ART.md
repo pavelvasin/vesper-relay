@@ -1,6 +1,19 @@
 # Art direction
 
-The four background paintings, four character sheets and five environment sheets were generated with the built-in OpenAI image generation tool. The environment layout, effects, scarf, rigging, mechanical links, wordmark and Mac icon are drawn in code.
+The four background paintings, four character sheets, five environment sheets and the KYO sheet were generated with the built-in OpenAI image generation tool. The environment layout, effects, scarf, rigging, mechanical links, wordmark and Mac icon are drawn in code.
+
+## KYO cartridges
+
+[The transparent atlas](assets/kyo.png) holds the twelve KYO modules. `instruments.js` places the same artwork in the environment, terminal and collection. It adds the floor reflection, identification plate and drifting sparks at display time. The enemy badges use crops of the existing character paintings. Rendering does not advance the encounter generator.
+
+### ImageGen prompt
+
+```text
+Create a production-ready sprite atlas on a transparent background. A perfectly regular grid of FOUR COLUMNS × THREE ROWS, exactly 12 isolated original science-fiction game inventory CARTRIDGES, all same scale, centered one per square cell. Landscape 4:3 canvas. Clean transparent gutters, absolutely no visible grid or borders. All are distinct physical high-end mechanical game cartridges in the same family: a chunky, slightly upright rectangular data module, mild three-quarter view from above, clipped corners, gold edge contacts exposed across the bottom like a real plug-in cartridge, dark midnight titanium frame, finely chipped ivory ceramic armor inlays, copper screws and little vent details, dominant bold luminous colored functional symbol on the front plate. Each module fills about 78% of its cell height. Gorgeous tactile hand painted 2D sci-fi action game loot. Strong readable silhouettes with crisp fine dark contours, painterly metal specular highlights, French sci-fi comic realism. Brilliant, high contrast, boutique art direction. No external effects or cast shadows. All fully visible and equally spaced.
+Top row, left to right: (1) ivory and ORANGE RED, big sharp orange axe emblem (2) dark teal and AQUA with a silver hook on a coiled cable (3) vermilion and brass with a pointed white rocket insignia (4) electric turquoise with articulated tiny mechanical scarab attached to its face.
+Middle row: (1) blue sapphire with a bright cyan shield (2) violet with inset luminous hypnotic concentric eye lens (3) bright amber lightning bolt in ivory (4) bright lime radar dish with arc waves.
+Bottom row: (1) amber glass vertical chemical ampoule in a titanium cage (2) ice blue crossed opposing arrows (3) magenta triple optical lenses (4) sun-gold with a blazing white double chevron. No lettering, no text or numbers whatsoever, no weapons or props OUTSIDE the cartridge shape, no backgrounds, no human elements.
+```
 
 ## Walking surfaces and water
 

@@ -52,8 +52,36 @@ for(const [form,lo,hi] of [[1,93,129],[2,62,137],[3,88,135]]){
 for(const x of [158,159,168]){
   const g=new Game();g.run.gear=[6,8];g.p.form=2;g.enter(125,X(x));
   g.nextRandom=()=>0;
-  tap(g,'shield');run(g,139);assert(g.p.hp);tap(g,'1');run(g,30);tap(g,'jupiter');
-  run(g,387);assert(g.foes.length);
-  run(g,4);assert.equal(g.p.hp,x===158?0:100);assert.equal(g.foes.length,x===158?1:0)
+  tap(g,'shield');run(g,139);assert(g.p.hp);tap(g,'1');while(g.p.morph>0)run(g,1);tap(g,'jupiter');
+  const start=g.rolls.hero;
+  const advance=n=>{while(g.p.hp&&g.age<n*.06-1e-8)run(g,1)};
+  advance(start+54);assert(g.foes.length);
+  advance(start+55);assert.equal(Boolean(g.foes[0]?.collapse),x>=159);
+  advance(start+58);assert.equal(g.p.hp,x===158?0:100);assert.equal(g.foes.length,x===158?1:0)
+}
+// The earliest safe release differs by one step near the edge of Globos.
+// A bolt already in flight can outlive Skudar, including on a successful Z8 hit.
+for(const slow of [false,true])for(const [seed,x,change,jupiter,shot,collapse,clear,death] of [
+  [1,162,10,19,0,0,0,18],
+  [1,163,10,19,0,74,77,0],
+  [1,171,10,20,75,76,79,82], // contact at +61
+  [2,164,12,23,75,78,81,0],  // +60
+  [2,171,12,31,75,86,89,0],  // +51
+  [2,164,12,33,75,0,0,83]    // +50
+]){
+  const g=new Game(1,null,seed);g.p.form=2;g.enter(125,X(x));
+  g.run.seed=seed;g.run.gear=[6,8];g.run.systems[3]=slow;
+  let fired=0,blast=0,gone=0,lost=0;
+  for(let n=1;n<=96;n++){
+    if(n===5)tap(g,'shield');
+    if(n===change)tap(g,'1');
+    if(n===jupiter)tap(g,'jupiter');
+    while(g.p.hp&&g.age<n*.06-1e-8)run(g,1);
+    if(!fired&&n>30&&g.shots.length)fired=n;
+    if(!blast&&g.foes[0]?.collapse)blast=n;
+    if(!gone&&!g.foes.length)gone=n;
+    if(!g.p.hp){lost=n;break}
+  }
+  assert.deepEqual([fired,blast,gone,lost],[shot,collapse,clear,death],'Skudar '+[slow,seed,x,jupiter])
 }
 console.log('Planted feet, jumps, travel, console, Z8, Skudar verified');

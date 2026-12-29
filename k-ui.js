@@ -28,10 +28,12 @@ function kHandbook(tab){
       [T('Space','Пробел'),T('Attack, confirm, discharge the scout','Атака, подтверждение, разряд разведчика')],
       ['E / Enter',T('Use terminal, confirm or recall scout','Пульт, подтверждение, возврат разведчика')],
       ['↑ / Shift + ↑',T('Leap forward as Cyborg','Прыжок Киборга вперёд')],
+      ['I / KYO',T('Inspect cartridges','Осмотреть картриджи')],
       ['Esc',T('Back or pause','Назад или пауза')]
     ];
     copy=keys.map(([a,b])=>'<div class="row"><span>'+b+'</span><b>'+a+'</b></div>').join('')+'<p>'+T('Face right and hold Shift. Q / W give cable / Jupiter or scout / hypnosis. Z / C give console / fork, tail / shield or radar / X44. Cyborg uses ← for punch and → for axe. Facing left or installing Z41 reverses each pair. Shift + ↓ cycles forms.','Лицом вправо зажми Shift. Q / W дают трос и «Юпитер» либо разведчика и гипноз. Z / C дают пульт и вилку, хвост и щит или радар и X44. У Киборга ← кулак, → топор. Поворот влево и установка Z41 меняют пары местами. Shift + ↓ меняет форму.')+'</p>'
   }
+  if(tab===0)copy+='<h2>002  /  Gromx</h2><p>'+T('Drop down from the ledge. Press 2 for Dino, face the burrow and stand on the amber mark. When it turns turquoise, hold Space. Two bites take down the first Gromx. Back up if its head slips under your jaw. Press B to hit an enemy behind you with the tail.','Спустись с уступа. Нажми 2, разверни Дино к норе и встань на янтарную метку. Когда она станет бирюзовой, зажми Пробел. Первому Громксу хватит двух укусов. Если он под челюстью, отступи. Удар хвостом по врагу за спиной — B.')+'</p>';
   if(tab===1){
     const notes=T([
       '↑ jumps. Jump into the boots, steer with ← → and pulse Space for thrust. P punches, F extends the fork. After Z1, Space swings the axe. Deflect incoming rounds at close range. G latches the magnetic cable onto an overhead rail. J releases Jupiter Alpha. E connects to consoles and ALOG.',
@@ -45,7 +47,12 @@ function kHandbook(tab){
     copy=notes.map((n,i)=>'<div class="k-model"><canvas width="510" height="376" data-machine="'+(i+1)+'"></canvas><div><b>0'+(i+1)+' &nbsp; '+MachineNames()[i]+'</b><p>'+n+'</p></div></div>').join('')
   }
   if(tab===2){
-    copy=Object.entries(KYO).map(([id,title])=>'<div class="row"><b>'+((state==='kronox'&&expedition.has(+id))?'✓ ':'')+'Z'+id+'</b><span>'+T(...title)+'</span></div>').join('');
+    copy='<div class="cartridges">'+Object.entries(KYO).map(([id,title])=>{
+      const installed=state==='kronox'&&expedition.has(+id);
+      return `<div class="module${installed?' fitted':''}" style="--ink:${Instruments.tint(+id)}">
+        <canvas width="176" height="200" data-kyo="${id}"></canvas>
+        <div><b>Z${id}${installed?' <span aria-label="'+T('installed','установлен')+'">✓</span>':''}</b>${T(...title)}</div></div>`
+    }).join('')+'</div>';
     copy+='<p>'+T('Z8 • Destroy the second nest from the left on screen 009 with two shots. Pick up Jupiter Alpha before leaving the marsh. The hood on 107 is a trap. Change form to shed it.','Z8 • Дважды попади во второе слева гнездо на экране 009. Подбери «Юпитер Альфа» до выхода с болот. Колпак на 107 — ловушка. Смени форму, чтобы сбросить его.')+'</p>';
     copy+='<p>'+T('WX01 installs four modules. Use T in Tank form for the Z21 patrol scan. Check after returning to the lift. Z41 reverses horizontal controls on the three bodies. Cyberstyx keeps normal controls. Z64 reveals the scout inside the pipe.','WX01 устанавливает четыре модуля. Для поиска ПОЛ4 включи Z21 клавишей T в форме Танка. Повтори проверку после возвращения в лифт. Z41 меняет местами лево и право у трёх форм. У разведчика управление обычное. Z64 показывает его внутри трубы.')+'</p>'
   }
@@ -72,16 +79,26 @@ function kHUD(){
   const mask=[f,pref.lang,pref.mute,v.drone?.task?2:v.drone?1:0,v.run.gear.length].join('/');
   if(mask!==kSignature){
     kSignature=mask;
+    const kit=$('k-kit');
+    kit.title=T('KYO cartridges  [I]','Картриджи KYO  [I]');kit.setAttribute('aria-label',kit.title);
     put('k-head',square('guide',l.guide,'book')+square('mute',T('Sound','Звук'),pref.mute?'mute':'sound')+square('full',T('Fullscreen','Во весь экран'),'full')+square('pause',l.pause,'pause'));
     const forms=MachineNames().map((n,i)=>btn('km'+(i+1),'<b>'+(i+1)+'</b>'+formIcon([0,2,1][i])+n,'','',f===i+1?'picked':'')).join('');
-    const acts=v.drone?.task?['← ↑ ↓ →',T('Touch sensor • dock','К датчику и назад')]:v.drone?['← ↑ ↓ →','Space · 007','V']:f===1?['↑ '+T('Jump','Прыжок'),'F '+T('Fork','Вилка'),v.has(8)?'J • Z8':v.has(2)?'G • Z2':T('Space','Пробел')]:f===2?['Shift + ↑','B',v.has(5)?'V • 007':'Space',...(v.has(6)?['S • Z6']:[]),...(v.has(7)?['H • Z7']:[])]:[v.has(41)?'Shift + ↖':'Shift + ↗','R • X44',v.has(21)?'T • Z21':'Space'];
+    const acts=v.drone?.task?['← ↑ ↓ →',T('Touch sensor • dock','К датчику и назад')]:v.drone?['← ↑ ↓ →','Space · 007','V']:f===1?['↑ '+T('Jump','Прыжок'),'F '+T('Fork','Вилка'),v.has(8)?'J • Z8':v.has(2)?'G • Z2':T('Space','Пробел')]:f===2?[T('Space • Bite','Пробел • Укус'),'Shift+↑',['B',v.has(5)?'V':'',v.has(6)?'S':'',v.has(7)?'H':''].filter(Boolean).join(' ')]:[v.has(41)?'Shift + ↖':'Shift + ↗','R • X44',v.has(21)?'T • Z21':'Space'];
     put('k-bar','<div>'+forms+'</div><span>'+acts.join(' &nbsp; · &nbsp; ')+'</span>'+btn('k-use','E &nbsp; '+T('Use','Применить')))
   }
   if(sel!==kPanel||(!sel&&!$('k-overlay').hidden)){
     kPanel=sel;$('k-overlay').hidden=!sel;
     if(sel?.playback)sel.started=performance.now();
     if(!sel)put('k-overlay','');
-    else put('k-overlay','<section role="dialog" aria-modal="true" class="panel k-terminal '+sel.kind+'"><div class="eyebrow">KRONOX &nbsp; / &nbsp; '+String(v.room.id).padStart(3,'0')+'</div><h1>'+sel.title+'</h1><p>'+sel.copy+'</p><nav>'+sel.options.map(([n],i)=>btn('option'+i,n)).join('')+'</nav></section>')
+    else{
+      const option=(n,i)=>{
+        const id=Number(n.match(/\bZ(\d+)\b/)?.[1]);
+        const art=Instruments.ids.includes(id)?'<canvas data-kyo="'+id+'" width="132" height="154"></canvas>':'';
+        return btn('option'+i,art+n)
+      };
+      put('k-overlay','<section role="dialog" aria-modal="true" class="panel k-terminal '+sel.kind+'"><div class="eyebrow">KRONOX &nbsp; / &nbsp; '+String(v.room.id).padStart(3,'0')+'</div><h1>'+sel.title+'</h1><p>'+sel.copy+'</p><nav>'+sel.options.map(([n],i)=>option(n,i)).join('')+'</nav></section>');
+      Instruments.showcase()
+    }
   }
   if(sel){
     const t=sel.playback&&(pref.mute||!pref.effects)?(performance.now()-sel.started-180)/530:-1;

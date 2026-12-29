@@ -29,7 +29,8 @@ const press=(key,untilDone)=>{down(key);until(untilDone);up(key)};
 const ready=()=>until(()=>!p.lock&&!p.stun&&!p.morph&&!p.air&&!p.swing);
 function form(n){
   if(p.form===n)return;
-  ready();tap(String(n));until(()=>p.form===n&&!p.morph)
+  for(let j=0;j<10&&p.form!==n;j++){ready();tap(String(n));until(()=>!p.morph)}
+  if(p.form!==n)fail('Interrupted transition')
 }
 function walk(x){
   if(Math.abs(p.x-x)<3)return;
@@ -57,12 +58,38 @@ function face(x){
   if((k==='right')!==(p.dir===1))press(k,()=>p.dir===(k==='right'?1:-1))
 }
 function fight(){
+  if([2,16].includes(id())&&g.foes.length){form(2);walk(id()===2?402:128)}
   while(g.foes.length||g.pack.length){
     until(()=>g.foes.length>0);
     const e=g.foes[0],t=e.type;
+    if(e.grom){
+      if(e.elder){form(1);until(()=>e.x<770);ready();tap("jupiter");ready()}
+      form(e.aerial?1:2);until(()=>!e.buried);
+      if(e.aerial){
+        walk(500);ready();face(e.x);
+        until(()=>e.feet>=p.y-55*2.2);
+        if(Math.abs(p.x-e.x)>120)press(p.dir>0?'right':'left',()=>Math.abs(p.x-e.x)<=120)
+      }
+      const stop=g.time+30;
+      while(g.foes.includes(e)){
+        if(g.time>=stop)fail('Gromx timeout');
+        if(!p.lock&&!p.stun){
+          face(e.x);
+          if(e.aerial){
+            if(e.feet>=p.y-44*2.2)tap('fork')
+          }else if([5,16,17,18].includes(id())&&Math.abs(e.x-p.x)<155){
+            const escape=e.x>p.x&&p.x>300||e.x<p.x&&p.x>700?'left':'right';
+            press(escape,()=>Math.abs(e.x-p.x)>275);
+          }else tap('attack')
+        }
+        step()
+      }
+      ready();continue
+    }
     let weapon='attack',n=3;
-    if(['Gromx','Zlorus','Gromalin','Carryl','Chic','Razor'].includes(t))n=2;
-    if(['Buzzy','Gromlo','Drax','Blinzx','Rolo','Gosby'].includes(t)){n=2;weapon='flame'}
+    if(['Zlorus','Carryl','Chic','Razor'].includes(t))n=2;
+    if(['Buzzy','Drax','Blinzx','Gosby'].includes(t)){n=2;weapon='flame'}
+    if(t==='Rolo'){n=3;weapon='diagonal'}
     if(['Cervax','Boozl'].includes(t)){weapon='hypno';n=2}
     if(['Skudar','Vopapiersvp'].includes(t)){n=1;weapon='jupiter'}
     if(['Cracouzak','Double','Termitator','AK48','Sauron7','Robodroop'].includes(t))weapon='torpedo';
@@ -72,41 +99,60 @@ function fight(){
       until(()=>e.reload>26&&!g.shots.length);form(1);n=1;weapon='jupiter'
     }
     if(t==='Zlorus'){form(2);walk(id()===20?483:233)}
-    if(t==='Zombie'){
-      form(1);if(id()!==73){
-        until(()=>g.shots.some(b=>Math.abs(b.x-p.x)<161));tap('fork');ready()
-      }
-      form(3);n=3;weapon='torpedo'
-    }
+    if(t==='Zombie'){form(3);face(e.x);n=3;weapon='torpedo'}
     if(t==='Blacky'){
       form(2);walk(183);ready();tap('shield');until(()=>e.frame>13&&!g.shots.length);
       walk(348);tap('shield');until(()=>g.shots.length);until(()=>!g.shots.length);
       walk(647);weapon='bite';n=2
     }
+    if(id()===42&&t==='Razor'){form(2);ready();tap('shield');ready()}
     if(id()===40)n=3;
     if(t==='XYL4'){form(1);walk(370);ready()}
     if(t==='XYL5'||t==='XYLO1'){form(1);walk(t==='XYL5'?267:239);weapon='diagonal'}
     if(t==='Vopapiersvp'){form(1);walk(e.x-320)}
     if(t==='Skudar'){
-      form(2);walk(208);ready();tap('shield');until(()=>e.frame>=9&&!g.shots.length);
-      walk(390);tap('shield');until(()=>g.shots.length,22);until(()=>!g.shots.length);
-      walk(515);ready();tap('shield');until(()=>!g.shots.length&&e.next-e.frame>53,120);form(1)
+      form(2);walk(123);ready();tap('shield');until(()=>e.frame>=9&&!g.shots.length);
+      walk(266);tap('shield');until(()=>g.shots.length,22);until(()=>!g.shots.length);
+      walk(402);tap('shield');until(()=>g.shots.length,22);until(()=>!g.shots.length);
+      // Wait for a reflected bolt in the 66-frame cycle. If a second
+      // bolt fires it must reach us during Jupiter's discharge.
+      walk(515);ready();tap('shield');
+      until(()=>!g.shots.length&&e.next-e.frame>53,120);form(1);
+      until(()=>g.rolls.hero>=e.next-52)
     }
     if(t==='Gosby'){n=1;weapon='jupiter';form(2);walk(500);tap('shield');form(1)}
     if(t==='Sauron7'){
-      form(2);walk(278);
+      form(1);walk(290);
       while(e.hp>0){
-        form(2);ready();tap('shield');until(()=>e.open>=22,70);
-        form(1);
-        for(let j=0;j<2&&e.hp>0;j++){ready();tap('jupiter');step()}
+        ready();if(p.x<268)walk(290);
+        until(()=>e.open>=2||p.x<268,70);
+        if(p.x>=268){ready();tap('jupiter');step()}
       }
       ready();continue
     }
-    if(t==='Boozl'){form(2);ready();until(()=>e.clock>.23)}
+    if(t==='Boozl'){
+      form(2);ready();tap('hypno');walk(270);
+      // Intercept the opening shot, then slip between volleys while Z7 travels.
+      for(let at=26;at<146&&g.foes.includes(e);at+=20){
+        until(()=>g.rolls.frame>=at);tap('hypno');
+        until(()=>g.rolls.frame>=at+2);tap('3');
+        until(()=>g.rolls.frame>=at+10);tap('2')
+      }
+      if(g.foes.includes(e))fail('Z7 missed');
+      ready();continue
+    }
     if(t==='Termitator'){
-      form(2);walk(500);ready();tap('shield');
-      until(()=>e.impact==null||e.frame>e.impact+2);
-      ready();form(3);weapon='diagonal'
+      // Break the lower launcher from the entrance before exposing the jump.
+      form(3);ready();face(980);
+      for(let i=0;i<4&&!e.lowerHit;i++){tap('attack');ready()}
+      form(1);face(980);ready();tap('jump');ready();walk(515);
+      // Repeat an interrupted flame before committing to the heart.
+      form(2);
+      for(let i=0;i<6&&!e.upperHit;i++){
+        ready();if(p.x<480)walk(500);ready();face(980);down('shift');tap('up');up('shift');
+        wait(.74)
+      }
+      form(3);ready();weapon='diagonal'
     }
     if(t==='Double'){
       form(1);walk(250);ready();tap('attack');until(()=>e.online);
@@ -114,15 +160,19 @@ function fight(){
       until(()=>!g.foes.includes(e));ready();continue
     }
     form(n);ready();face(e.x);
-    if((n===3||weapon==='hypno')&&g.has(6)&&id()!==40&&!['Zombie','Termitator','Sauron7','Boozl'].includes(t)){
+    if((n===3&&t!=='Rolo'||weapon==='hypno')&&g.has(6)&&id()!==40&&!['Zombie','Termitator','Sauron7','Boozl'].includes(t)){
       form(2);tap('shield');ready();form(n)
     }
     const time=g.time;
     while(g.foes.includes(e)){
       if(g.time-time>38)fail('Combat timeout');
       if(!p.stun&&!p.lock&&!e.phased&&(t!=='AK48'||e.reload>0)&&(t!=='Sauron7'||e.open>0)){
+        if(t==='Termitator'&&p.x<513){walk(515);ready()}
+        if(t==='Cracouzak'&&(p.x<110||p.x>890)){walk(460);ready()}
+        if(t==='Blacky'&&p.x<622){walk(645);ready()}
         face(e.x);
-        if(weapon==='diagonal'){down('shift');tap('ne');up('shift')}
+        if(t==='Rolo'){down('shift');tap(Math.abs(e.x-p.x)<54?'up':e.y>p.y-111?'right':'ne');up('shift')}
+        else if(weapon==='diagonal'){down('shift');tap('ne');up('shift')}
         else if(weapon==='bite')tap('attack');
         else if(weapon==='flame'){down('shift');tap('up');up('shift')}
         else if(weapon==='torpedo'&&e.hp<=10&&t!=='Cracouzak')tap('attack');
@@ -162,6 +212,9 @@ function drone(){
   assert(!g.drone);
   assert(id()===107?g.done('cap'):g.room.droneId?g.has(g.room.item):g.done(g.room.device));
 }
+function clearSweeps(){
+  ready();down('fork');until(()=>g.crossfire.every(b=>b.stopped));up('fork');ready()
+}
 function transit(){
   const r=g.room;
   if(r.risks.length){
@@ -170,7 +223,8 @@ function transit(){
       walk(h[1]-74);until(()=>g.hazard(h)>.44&&g.hazard(h)<.48);walk(h[1]+64)
     }
   }
-  if(r.sweep){form(1);down('right');while(id()===r.id&&p.x<980){if(!p.lock&&g.shots.some(s=>Math.abs(p.x-s.x)<185))tap('fork');step()}up('right')}
+  if(g.crossfire){form(1);walk(328);clearSweeps()}
+  else if(r.sweep){form(1);down('right');while(id()===r.id&&p.x<980){if(!p.lock&&g.shots.some(s=>Math.abs(p.x-s.x)<185))tap('fork');step()}up('right')}
   if(r.suspended){form(1);walk(222);tap('up');ready();assert(g.has(2))}
   if([21,37,43].includes(id())){form(1);walk(({21:378,37:432,43:544})[id()]);tap('cable');ready();return}
   if(id()===38){form(1);walk(627);tap('up');ready();return}
@@ -216,6 +270,8 @@ function nests(){
   until(()=>g.foes.length>0);assert.equal(g.foes.length,1);assert.equal(g.foes[0].type,'Buzzy');
   if(id()===8){
     assert.equal(g.targets[0].hp,2);
+    form(2);walk(330);ready();tap("flame");until(()=>!g.foes.length);
+    walk(239*3.125);form(3);until(()=>g.foes.length,20);
     target(0,239);
     assert(g.run.cleared.includes(8));assert.equal(g.foes.length,1);
     cross();return
@@ -224,8 +280,15 @@ function nests(){
   target(0,6);
   form(2);walk(300);until(()=>g.foes[0].x-p.x<205);ready();tap('flame');until(()=>!g.foes.length);
   assert(!g.run.cleared.includes(9));
-  target(1,166,'nw');assert(!g.has(8));assert(g.jupiter);
-  target(2,199);target(3,294);
+  const repel=()=>{
+    if(!g.foes.length)return;
+    const bee=g.foes[0];
+    form(2);ready();
+    until(()=>Math.abs(bee.x-p.x)<205&&Math.abs(bee.y-p.y+110)<24);
+    face(bee.x);tap('flame');until(()=>!g.foes.includes(bee))
+  };
+  target(1,166,'nw');assert(!g.has(8));assert(g.jupiter);repel();
+  target(2,199);repel();target(3,294);repel();
   assert(g.run.cleared.includes(9));assert(!g.has(8));
   cross();assert.equal(id(),10);cross(-1);assert.equal(id(),9);
   assert(!g.foes.length&&!g.pack.length&&g.targets.every(t=>!t.hp));
@@ -275,7 +338,7 @@ function room(){
   if(id()===126){
     form(3);walk(500);ready();down('shift');tap('up');up('shift');until(()=>g.has(99))
   }
-  if(g.has(6)&&r.id>=111&&r.id<=125)until(()=>!p.recharge);
+  if([115,121,124].includes(r.id))form(2);
   cross()
 }
 function reach(dest){for(let i=0;id()!==dest&&i<135;i++)room();assert.equal(id(),dest)}
@@ -283,6 +346,7 @@ function back(dest){
   form(1);
   while(id()!==dest){
     if(id()===88&&p.x>770){form(1);walk(920);tap('up');ready()}
+    if(g.crossfire){form(1);clearSweeps();cross(-1);continue}
     if(g.room.sweep){const was=id();form(1);down('left');while(id()===was){if(!p.lock&&g.shots.some(s=>Math.abs(p.x-s.x)<185))tap('fork');step()}up('left');continue}
     for(const h of g.room.risks.slice().reverse()){
       if(h[0]==='beam')form(3);

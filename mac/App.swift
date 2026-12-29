@@ -63,11 +63,19 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
         guard smoke else{return}
         // No game save or preferences are written in the headless test.
         let js = """
-        const art=(await Promise.all([Terrain.ready,Armor.ready])).flat().every(Boolean);
+        const art=(await Promise.all([Terrain.ready,Armor.ready,Instruments.ready])).flat().every(Boolean);
         const ready=art&&Terrain.revision===5&&$('coast').naturalWidth>0&&!!document.querySelector('.brand');
         kStart(1);
         const reachable=expedition.room.id===1&&$('expedition').width>=1100&&Object.keys(Atlas).length===130;
-        for(const room of [7,9,34,71,75,118]){
+        const fight=new Kronox(1,null,188);
+        fight.enter(2,KX(163));
+        fight.key('2',true);fight.key('2',false);fight.key('attack',true);
+        for(let tick=0;tick<1800&&fight.foes.length;tick++){
+            fight.update(1/120);
+            if(tick%60===0)KPaint.draw(fight)
+        }
+        if(!fight.run.cleared.includes(2)||fight.run.score!==20)throw Error('First burrow');
+        for(const room of [129,130,7,9,34,71,74,75,118,126]){
             expedition.enter(room,236);
             const seed=expedition.run.seed;
             KPaint.draw(expedition);

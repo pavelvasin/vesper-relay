@@ -51,3 +51,20 @@ body.calm *{animation:none!important;transition:none!important}
 .manual b{white-space:nowrap}
 
 #k-overlay .k-terminal.piano button.sounding{background:#ffcf78;color:#151e27;box-shadow:0 0 20px #fbad6b99;transform:translateY(-5px)}
+
+#k-kit{position:absolute;left:50.6%;top:1%;width:12.8%;height:10.1%;border-radius:.6cqw;border:1px solid #96fff31a}
+#k-kit:hover,#k-kit:focus-visible{background:#8fffea12;border-color:var(--cyan)}
+.cartridges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.module{display:grid;grid-template-columns:36% 1fr;align-items:center;gap:4px;min-width:0;padding:5px 9px 5px 2px;background:linear-gradient(120deg,#142f3a,#091b25);border:1px solid #b8f9ff21;border-radius:8px;color:#d8e5e5;font-size:15px;font-weight:540;line-height:1.25;overflow-wrap:anywhere}
+.module canvas{display:block;width:100%;background:radial-gradient(closest-side,color-mix(in srgb,var(--ink) 24%,transparent),transparent)}
+.module b{display:block;color:var(--ink);margin-bottom:5px;font:700 15px var(--mono)}
+.module.fitted{border-color:var(--ink)}.module b span{float:right;color:var(--cyan)}
+#boss span{font-size:12px;letter-spacing:.04em;color:#ffd0a6;float:right}
+#boss .charge{transform:skew(-14deg);background:#2a3d46;position:relative}
+#boss .charge::after{position:absolute;inset:0;content:"";background:repeating-linear-gradient(90deg,#15232b 0 1px,transparent 1px 10%)}
+#boss .charge i{background:linear-gradient(#ffdfa6,#ff7352 38%,#f04553);transition:width 100ms linear}
+@media(max-width:700px){.cartridges{grid-template-columns:repeat(2,1fr)}.module{font-size:13px}.module b{font-size:13px}#boss span{display:none}}
+@media(max-width:420px){.module{display:block;text-align:center;padding:7px}.module canvas{width:76px;margin:auto}}
+@media(min-width:701px) and (max-height:790px){.module{grid-template-columns:30% 1fr}.module canvas{max-height:11vh;object-fit:contain}.panel.big:has(.cartridges){padding:21px 30px}.panel.big:has(.cartridges) .tabs{margin-top:14px}}
+#k-overlay canvas[data-kyo]{width:3.1cqw;height:3.62cqw;flex:none}
+#k-overlay button:has(canvas[data-kyo]){justify-content:flex-start;text-align:left}

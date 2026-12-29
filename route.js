@@ -124,8 +124,8 @@ const Atlas=(()=>{
   scene(130,'The lost axe','Потерянный топор',item(1,553));
   scene(2,'First burrow','Первая нора',{},'Gromx');
   scene(3,'Breeding ground','Гнездовье',{},'Gromx*3');
-  scene(4,'The canopy','Кроны деревьев',{},'Gromlo');
-  scene(5,'Four shadows','Четыре тени',{},'Gromlo*4');
+  scene(4,'The canopy','Кроны деревьев',{},'Gromlo*2');
+  scene(5,'Four shadows','Четыре тени',{},'Gromx Gromx Gromlo Gromx');
   scene(6,'Shelter in the reeds','Укрытие в камышах',station(500));
   scene(7,'Drowned trail','Затопленная тропа',{});
   scene(8,'Pollinators','Опылители',{},'Buzzy');
@@ -136,8 +136,8 @@ const Atlas=(()=>{
   scene(13,'Sinking roots','Зыбкие корни',{});
   scene(14,'Deep water','Глубокая вода',{});
   scene(15,'The broken frame','Разлом',{cable:true});
-  scene(16,'Burrow colony','Колония',{},'Gromx*3');
-  scene(17,'Hunting party','Облава',{},'Gromlo Gromx Gromlo Gromx Gromlo Gromx');
+  scene(16,'Burrow colony','Колония',{},'Gromx Gromlo Gromx');
+  scene(17,'Hunting party','Облава',{},'Gromlo Gromx Gromx Gromlo Gromlo Gromx');
   scene(18,'The elder','Старейшина',{},'Gromalin');
   scene(19,'The last grove','Последняя роща',station(500));
   scene(20,'Tar shallows','Смоляная отмель',{mud:true},'Zlorus');

@@ -81,7 +81,7 @@ function redrawUI(){
     ${btn('arcade',l.arcade,'monitor','<span class="tag">'+(cont?T('SAVED','СОХР.'):'02')+'</span>')}
     ${btn('guide',l.guide,'book') }
     ${btn('prefs',l.prefs,'gear')}</nav></section>
-    <div class="foot"><i></i>${T('KRONOX   /   130 SCREENS','КРОНОКС   /   130 ЭКРАНОВ')} &nbsp; · &nbsp; V3.4</div>`:
+    <div class="foot"><i></i>${T('KRONOX   /   130 SCREENS','КРОНОКС   /   130 ЭКРАНОВ')} &nbsp; · &nbsp; V3.5</div>`:
     state==='intro'?chapter():state==='end'?finish():'');
   if(play){
     lastHud=lastHint=lastToast=lastRoute=null;lastForm=-1;
@@ -138,7 +138,7 @@ function hud(){
   if(lastRoute!==route){
     lastRoute=route;put('route',`<small><span>0${r.level+1} / ${sectors()[r.level]}</span><span>KYO ${r.cores.length}/6</span></small><div class="charge"><i style="width:${progress}%"></i></div>`);
     $('boss').hidden=!enemyBoss||!!g.won;
-    if(enemyBoss)put('boss',`${T({crab:'CRACOUZAK',moth:'POL4',echo:'II  /  DOUBLE',swarm:'III  /  TERMITATOR',ghost:'IV  /  GOSBY',boss:'V  /  AROD-7'},{crab:'КРАКУЗАК',moth:'ПОЛ4',echo:'II  /  ДВОЙНИК',swarm:'III  /  ТЕРМИТАТОР',ghost:'IV  /  ГОСБИ',boss:'V  /  АРОД-7'})[enemyBoss.kind]}<div class="charge"><i style="width:${Math.max(0,100*enemyBoss.hp/enemyBoss.max)}%"></i></div>`);
+    if(enemyBoss)put('boss',`${T({crab:'CRACOUZAK',moth:'POL4',echo:'II  /  DOUBLE',swarm:'III  /  TERMITATOR',ghost:'IV  /  GOSBY',boss:'V  /  AROD-7'},{crab:'КРАКУЗАК',moth:'ПОЛ4',echo:'II  /  ДВОЙНИК',swarm:'III  /  ТЕРМИТАТОР',ghost:'IV  /  ГОСБИ',boss:'V  /  АРОД-7'})[enemyBoss.kind]}<span>${Math.max(0,enemyBoss.hp)} / ${enemyBoss.max} HP</span><div class="charge"><i style="width:${Math.max(0,100*enemyBoss.hp/enemyBoss.max)}%"></i></div>`);
   }
   let hint=how();if(lastHint!==hint){lastHint=hint;put('tip',hint);$('tip').hidden=!hint}
   const s=noticeTime>0?notice:'';if(s!==lastToast){lastToast=s;$('toast').textContent=s;$('toast').hidden=!s}
@@ -164,7 +164,7 @@ function guide(){
     html=forms().map((s,i)=>`<div class="formrow">${formIcon(i)}<div><b>${i+1} &nbsp; ${s}</b>${texts[i]}</div></div>`).join('')+
     `<p>${T('At Isaak’s numbered locks, get close. Select each form in order and tap attack once per number.','У замка Исаака подойди вплотную. Выбирай формы по цифрам слева направо. После каждой цифры один раз нажми атаку.')}</p>`;
   }
-  if(tab===2)html=`<h2>${T('A signal from Kronox','Сигнал с Кронокса')}</h2><p>${T('Grand Master Isaak built a governing computer to protect the colonies. In pursuit of peace, AROD-7 turned them into prisons. Kenrae, leader of the resistance, links his mind to a shapeshifting combat machine. Their mission begins on the coast of Kronox. Find the relay, pass Isaak’s tests and silence the computer.','Великий мастер Исаак создал управляющий компьютер для защиты колоний. Во имя мира АРОД-7 превратил их в тюрьмы. Вождь сопротивления Кенрай соединил разум с боевой машиной, способной менять форму. На берегу Кронокса начинается их путь к ретранслятору. Пройди испытания Исаака и останови компьютер.')}</p><h2>ALOG &nbsp; / &nbsp; KYO</h2><p>${T('Move right. ALOG stations automatically save a checkpoint and repair all armor. Every two gold KYO cartridges add an armor segment. Cartridges 1, 3 and 5 speed up dash recovery, improve dash damage and add a second cannon shot. Collect all six for the final message. Green repair cells restore one segment.','Двигайся вправо. Станции ALOG автоматически сохраняют прогресс и восстанавливают броню. Каждые два золотых картриджа KYO добавляют сегмент брони. Первый ускоряет перезарядку рывка, третий усиливает удар при рывке, пятый даёт двойной выстрел. Собери все шесть для последнего сообщения. Зелёные ячейки восстанавливают один сегмент.')}</p>`;
+  if(tab===2)html=`<h2>${T('A signal from Kronox','Сигнал с Кронокса')}</h2><p>${T('Grand Master Isaak built a governing computer to protect the colonies. In pursuit of peace, AROD-7 turned them into prisons. Kenrae, leader of the resistance, links his mind to a shapeshifting combat machine. Their mission begins on the coast of Kronox. Find the relay, pass Isaak’s tests and silence the computer.','Великий мастер Исаак создал управляющий компьютер для защиты колоний. Во имя мира АРОД-7 превратил их в тюрьмы. Вождь сопротивления Кенрай соединил разум с боевой машиной, способной менять форму. На берегу Кронокса начинается их путь к ретранслятору. Пройди испытания Исаака и останови компьютер.')}</p><h2>ALOG &nbsp; / &nbsp; KYO</h2><p>${T('Move right. ALOG stations automatically save a checkpoint and repair all armor. Every two KYO cartridges add an armor segment. Cartridges 1, 3 and 5 speed up dash recovery, improve dash damage and add a second cannon shot. Collect all six for the final message. Green repair cells restore one segment.','Двигайся вправо. Станции ALOG автоматически сохраняют прогресс и восстанавливают броню. Каждые два картриджа KYO добавляют сегмент брони. Первый ускоряет перезарядку рывка, третий усиливает удар при рывке, пятый даёт двойной выстрел. Собери все шесть для последнего сообщения. Зелёные ячейки восстанавливают один сегмент.')}</p>`;
   return `<div class="tabs">${nav}</div><div class="manual">${html}</div>`;
 }
 function options(){
@@ -176,9 +176,9 @@ function options(){
   row(T('Mute all','Выключить звук'),flip('mute'))+row(T('Reduce motion','Меньше движения'),flip('calm'))+
   row(T('Arcade hints','Подсказки аркады'),flip('help'))+row(T('Arcade controls','Управление аркадой'),btn('keys',T('Customize','Изменить'),'keys'));
 }
-function showModal(name,from=''){
+function showModal(name,from='',page=0){
   if(!modal){clearKeys();for(let id of ['tools','ui','hud','k-stage'])$(id).inert=true;if(state==='kronox')expedition.keys.clear();if(state==='play'||state==='kronox')sound.pause()}
-  if(name==='guide')tab=0;
+  if(name==='guide')tab=page;
   modal=name;previousModal=from;bind='';drawPanel();
 }
 function closeModal(){
@@ -203,6 +203,7 @@ function drawPanel(){
   $('veil').hidden=$('dialog').hidden=false;
   put('dialog',`<section role="dialog" aria-modal="true" aria-label="${title}" class="panel ${big?'big':''}"><div class="row"><div><div class="eyebrow">Vesper Relay</div><h1>${title}</h1></div>${square('back',previousModal?l.back:l.close,previousModal?'prev':'close')}</div>${body}</section>`);
   document.querySelectorAll('canvas[data-machine]').forEach(el=>Armor.exhibit(el,Number(el.dataset.machine)));
+  if(modal==='guide'&&tab===2)Instruments.showcase();
 }
 function exitToMenu(){
   state='home';previousModal='';bind='';closeModal();redrawUI();
@@ -219,6 +220,7 @@ function action(a){
     if(window.webkit?.messageHandlers?.fullscreen)window.webkit.messageHandlers.fullscreen.postMessage(true);
     else if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{});
   }
+  if(a==='kit'&&state==='kronox'&&!modal)return showModal('guide','',2);
   if(a==='pause')showModal('pause');
   if(a==='knew'||a==='arcade')showModal(a);
   if(a==='restoreK')return kStart(1,KSave());
@@ -264,6 +266,9 @@ function keyboard(e,down){
     e.preventDefault();
     if(modal)closeModal();else if(state==='kronox'){if(!expedition.cancel())showModal('pause')}else if(state==='play')showModal('pause');else if(state!=='home')exitToMenu();
     return;
+  }
+  if(state==='kronox'&&down&&!e.repeat&&code==='KeyI'&&(!modal||modal==='guide'&&tab===2)){
+    e.preventDefault();return modal?closeModal():action('kit')
   }
   if(!modal&&state==='kronox'){kKey(e,down);return}
   if(modal||state!=='play'){

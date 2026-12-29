@@ -95,7 +95,9 @@ function enemy(u){
     glow(0,0,98,red);disc('#ffeac4',0,0,26,hot?19:10);disc('#24172c',0,0,7,13);glow(0,0,38,'#ff5e18');
   }
   if(hot){glow(26,0,46,'#ff541b');ring('#ffdc88',0,0,38+u.fire*36,2.6)}
-  if(u.hp<u.max&&u.kind!=='boss'){box(dark,-22,-51,44,5);box('#ff7146',-21,-50,42*u.hp/u.max,3)}
+  if(u.hp<u.max&&u.kind!=='boss'){
+    c.scale(u.dir,1);Instruments.rail(c,-29,-58,60,6,clamp(u.hp/u.max,0,1),u.max,'#ff7840',u.flash/.09)
+  }
   c.restore();
 }
 
@@ -234,11 +236,15 @@ function drawWorld(){
   for(let a of g.gates)if(abs(a.x-g.cam-W/2)<W/2+200)gateDraw(a);
   g.map.cores.forEach(([x,y],i)=>{
     if(g.run.cores.includes(g.run.level*2+i))return;
-    y+=Math.sin(t*2.5)*6;glow(x,y,50,'#fca224');poly(dark,x-20,y,x,y-27,x+20,y,x,y+27);
-    poly('#ffb234',x-15,y,x,y-21,x+15,y,x,y+21);poly('#fff9bb',x-9,y,x,y-14,x+9,y,x,y+14);
-    box(dark,x-20,y-52,40,19);label('KYO',x,y-42,12,'#ffdb72');
+    Instruments.floating(c,[1,2,3,5,6,8][g.run.level*2+i],x,y,t,51,'KYO')
   });
-  for(let l of g.loot){glow(l.x,l.y,23,cyan);box(cyan,l.x-7,l.y-2,14,4);box(cyan,l.x-2,l.y-7,4,14)}
+  for(let l of g.loot){
+    c.save();c.translate(l.x,l.y);glow(0,0,39,'#4bffb7');
+    poly('#b9ffe9',-8,-14,8,-14,14,-8,14,8,8,14,-8,14,-14,8,-14,-8);
+    poly('#123743',-7,-12,7,-12,12,-7,12,7,7,12,-7,12,-12,7,-12,-7);
+    box('#2adb94',-9,-2,18,6);box('#2adb94',-3,-8,6,18);
+    box('#bcffcd',-8,-3,16,4);box('#bcffcd',-2,-9,4,16);c.restore()
+  }
   for(let u of g.units)if(abs(u.x-g.cam-W/2)<W/2+160)enemy(u);
   if(g.boss?.beam>0&&!g.won){
     const live=g.boss.beam<.26;
