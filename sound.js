@@ -6,7 +6,6 @@ const sound = (() => {
     if(!ctx)return;
     master.gain.setTargetAtTime(pref.mute?0:.55,ctx.currentTime,.02);
     score.gain.value=pref.music/100; fx.gain.value=pref.effects/100;
-    Classic.volume(pref.mute?0:pref.effects/140);
   }
   function start(){
     if(!window.AudioContext)return;

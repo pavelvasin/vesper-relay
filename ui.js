@@ -38,10 +38,9 @@ const keyNames=()=>T(['Left','Right','Jump / fly up','Attack','Dash','Cyberstyx 
 const keyText=k=>k.replace(/^Key|^Digit/,'').replace('ShiftLeft','Shift').replace('Space',T('Space','Пробел')).replace('Arrow','');
 const key=k=>`<kbd>${keyText(pref.keys[k]||k)}</kbd>`;
 const langs=()=>`<div class="langs">${['en','ru'].map(s=>btn(s,s.toUpperCase(),'','',s===pref.lang?'on':'')).join('')}</div>`;
-const labels=()=>({guide:T('Field manual','Руководство'),prefs:T('Settings','Настройки'),keys:T('Key bindings','Клавиши'),restart:T('New game','Новая игра'),home:T('Main menu','Главное меню'),back:T('Back','Назад'),pause:T('Pause','Пауза'),resume:T('Resume','Продолжить'),again:T('Restart checkpoint','С контрольной точки'),classic:T('Classic mode','Классика'),close:T('Close','Закрыть'),folder:T('Classic mode','Классика'),error:T('Check your game files','Проверь файлы игры')});
-let pending=null,tab=0,page=0,bind='',previousModal='',activeClassic=false,classicFiles=null;
+const labels=()=>({guide:T('Field manual','Руководство'),prefs:T('Settings','Настройки'),keys:T('Key bindings','Клавиши'),restart:T('New game','Новая игра'),home:T('Main menu','Главное меню'),back:T('Back','Назад'),pause:T('Pause','Пауза'),resume:T('Resume','Продолжить'),again:T('Restart checkpoint','С контрольной точки'),close:T('Close','Закрыть')});
+let tab=0,bind='',previousModal='';
 let lastHud='',lastHint='',lastToast='',lastRoute='',lastForm=-1;
-const pack=window.personal||{files:{},pages:[]};
 function put(id,html){$(id).innerHTML=html}
 function story(){
   state='intro';clearKeys();redrawUI();
@@ -64,13 +63,12 @@ function finish(){
   return `<section class="intro"><div class="eyebrow">KYO &nbsp; ${g.cores.length} / 6 &nbsp; • &nbsp; ${Math.floor(g.time/60)}:${String(Math.floor(g.time%60)).padStart(2,'0')}</div><h1>${T('Kronox is free','Кронокс свободен')}</h1><p>${T('AROD-7 falls silent. For the first time in a generation, each colony answers in its own voice. Kenrae breaks the mind link.','АРОД-7 замолкает. Впервые за целое поколение каждая колония отвечает своим голосом. Кенрай разрывает связь.')} ${full?T('The six cartridges spark. A new voice speaks from the empty armor. “I’m still here.”','Шесть картриджей вспыхивают. Из пустой брони доносится новый голос. «Я всё ещё здесь».'):T('The Mutant waits on the shore, listening to the tide.','Мутант остаётся на берегу, слушая прибой.')}</p>${mainButton('home',labels().home)}</section>`;
 }
 function redrawUI(){
-  const l=labels(),play=state==='play',classic=state==='classic',home=state==='home';
+  const l=labels(),play=state==='play',home=state==='home';
   document.documentElement.lang=pref.lang;
   document.body.classList.toggle('calm',pref.calm);
   document.body.classList.toggle('titleScreen',home||state==='intro'||state==='end');
-  $('art').hidden=play||classic;$('scene').hidden=classic;$('retro').hidden=!classic;
+  $('art').hidden=play;
   $('hud').hidden=!play;
-  $('tools').hidden=classic;
   put('tools',(play?square('guide',l.guide,'book'):langs())+
     square('mute',pref.mute?T('Unmute','Включить звук'):T('Mute','Выключить звук'),pref.mute?'mute':'sound')+
     (document.fullscreenEnabled||window.webkit?.messageHandlers?.fullscreen?square('full',T('Full screen','Во весь экран'),'full'):'')+
@@ -79,7 +77,6 @@ function redrawUI(){
   const start=mainButton(cont?'continue':'new',cont?T('Continue','Продолжить'):l.restart);
   put('ui',home?`<section class="home"><div class="strap">${T('Metal Mutant  /  Reimagined','Metal Mutant  /  Перерождение')}</div>${brand}<nav class="menu">
     ${start}${cont?btn('new',l.restart,'again'):''}
-    ${btn('classic',l.classic,'monitor','<span class="tag">1991</span>')}
     ${btn('guide',l.guide,'book') }
     ${btn('prefs',l.prefs,'gear')}</nav></section>
     <div class="foot"><i></i>${cont?T('ALOG   /   ','ALOG   /   ')+sectors()[save.level]:T('KRONOX   /   SECTOR 01','КРОНОКС   /   СЕКТОР 01')}</div>`:
@@ -89,8 +86,6 @@ function redrawUI(){
     put('touch',`<div>${touchBtn('left','←')+touchBtn('right','→')+touchBtn('down','↓')}</div><div>${touchBtn('bug','007')+touchBtn('dash','»')+touchBtn('jump','↑')+touchBtn('attack','✧')}</div>`);
     hud();drawWorld();
   }
-  if(classic)renderCaptions();
-  if(classic)put('retrobar',btn('pause',l.pause,'pause')+'<span>'+T('Space · Advance   /   Enter · Select   /   Shift · Fire','Пробел · Далее   /   Enter · Выбор   /   Shift · Огонь')+'</span>'+btn('guide',l.guide,'book'));
   if(modal)drawPanel();
 }
 function touchBtn(id,text){return `<button data-touch="${id}" aria-label="${id}">${text}</button>`}
@@ -147,8 +142,7 @@ function hud(){
   const s=noticeTime>0?notice:'';if(s!==lastToast){lastToast=s;$('toast').textContent=s;$('toast').hidden=!s}
 }
 function guide(){
-  const pages=pack.pages,all=T(['Controls','Forms','Mission','Classic'],['Управление','Формы','Задание','Классика']);
-  if(pages.length)all.push(T('Original scans','Сканы'));
+  const all=T(['Controls','Forms','Mission'],['Управление','Формы','Задание']);
   const nav=all.map((v,i)=>btn('tab'+i,v,'','',tab===i?'on':'')).join('');
   let html='';
   if(tab===0)html=Object.keys(defaults).map((v,i)=>`<div class="row"><span>${keyNames()[i]}</span><span>${key(v)}</span></div>`).join('')+
@@ -167,9 +161,7 @@ function guide(){
     html=forms().map((s,i)=>`<div class="formrow">${formIcon(i)}<div><b>${i+1} &nbsp; ${s}</b>${texts[i]}</div></div>`).join('')+
     `<p>${T('At Isaak’s numbered locks, get close. Select each form in order and tap attack once per number.','У замка Исаака подойди вплотную. Выбирай формы по цифрам слева направо. После каждой цифры один раз нажми атаку.')}</p>`;
   }
-  if(tab===2)html=`<h2>${T('A signal from Kronox','Сигнал с Кронокса')}</h2><p>${T('Grand Master Isaak built a governing computer to protect the colonies. In pursuit of peace, AROD-7 turned them into prisons. Kenrae, leader of the resistance, links his mind to a shapeshifting combat machine. Their mission begins on the coast of Kronox. Find the relay, pass Isaak’s tests and silence the computer.','Великий мастер Исаак создал управляющий компьютер для защиты колоний. Во имя мира АРОД-7 превратил их в тюрьмы. Вождь сопротивления Кенрай соединил разум с боевой машиной, способной менять форму. На берегу Кронокса начинается их путь к ретранслятору. Пройди испытания Исаака и останови компьютер.')}</p><h2>ALOG &nbsp; / &nbsp; KYO</h2><p>${T('Move right. ALOG stations automatically save a checkpoint and repair all armor. Every two gold KYO cartridges add an armor segment. Cartridges 1, 3 and 5 speed up dash recovery, improve dash damage and add a second cannon shot. Collect all six for the final message. Green repair cells restore one segment.','Двигайся вправо. Станции ALOG автоматически сохраняют прогресс и восстанавливают броню. Каждые два золотых картриджа KYO добавляют сегмент брони. Первый ускоряет перезарядку рывка, третий усиливает удар при рывке, пятый даёт двойной выстрел. Собери все шесть для последнего сообщения. Зелёные ячейки восстанавливают один сегмент.')}</p><p class="hint">${T('An independent interpretation of Metal Mutant by Silmarils (1991). New campaign and controls. Original game with captions in Classic mode.','Независимая интерпретация Metal Mutant от Silmarils (1991). Новая кампания и управление. Оригинальная игра с субтитрами доступна в «Классике».')}</p>`;
-  if(tab===3)html=`<h2>Metal Mutant &nbsp; / &nbsp; Silmarils, 1991</h2><p>${T('Classic runs the DOS scripts with subtitles below the screen for the French release. Press Space to advance through the opening, then use the arrow keys and Enter. Use arrows to move, climb and crouch. Shift plus direction uses a weapon. Keys 1–3 also act as F1–F3. Use the numeric keypad for diagonals or Home, Page Up, End and Page Down.','В «Классике» работают оригинальные сценарии DOS. Для французской версии под экраном выводятся субтитры. Нажимай пробел для пропуска заставок, затем стрелки и Enter. Стрелками можно ходить, карабкаться и приседать. Shift с направлением применяет оружие. Цифры 1–3 дублируют F1–F3. Для диагоналей используй цифровую клавиатуру или Home, Page Up, End и Page Down.')}</p><p>${T('In Cyborg form, stand under an ALOG survival module and press Shift + End. On a Mac you can use Shift + the apostrophe key. The player also saves on entry to a scene. Pick LOAD in the original menu. Press Esc for the modern pause menu.','Встань Киборгом под модулем ALOG и нажми Shift + End. На Mac также работает Shift + клавиша апострофа. При входе в новую сцену прогресс сохраняется автоматически. Для загрузки выбери LOAD в оригинальном меню. Esc открывает современную паузу.')}</p><p class="hint">kznsq/metal-mutant-web · © 2026 falinc · MIT</p>`;
-  if(tab===4)html=`<div class="row">${square('prev',T('Previous','Назад'),'prev')}<span>${page+1} / ${pages.length} &nbsp; · &nbsp; EN / IT</span>${square('next',T('Next','Далее'),'next')}</div><img data-go="zoom" alt="${T('Manual page','Страница')} ${page+1}" src="${pages[page]}">`;
+  if(tab===2)html=`<h2>${T('A signal from Kronox','Сигнал с Кронокса')}</h2><p>${T('Grand Master Isaak built a governing computer to protect the colonies. In pursuit of peace, AROD-7 turned them into prisons. Kenrae, leader of the resistance, links his mind to a shapeshifting combat machine. Their mission begins on the coast of Kronox. Find the relay, pass Isaak’s tests and silence the computer.','Великий мастер Исаак создал управляющий компьютер для защиты колоний. Во имя мира АРОД-7 превратил их в тюрьмы. Вождь сопротивления Кенрай соединил разум с боевой машиной, способной менять форму. На берегу Кронокса начинается их путь к ретранслятору. Пройди испытания Исаака и останови компьютер.')}</p><h2>ALOG &nbsp; / &nbsp; KYO</h2><p>${T('Move right. ALOG stations automatically save a checkpoint and repair all armor. Every two gold KYO cartridges add an armor segment. Cartridges 1, 3 and 5 speed up dash recovery, improve dash damage and add a second cannon shot. Collect all six for the final message. Green repair cells restore one segment.','Двигайся вправо. Станции ALOG автоматически сохраняют прогресс и восстанавливают броню. Каждые два золотых картриджа KYO добавляют сегмент брони. Первый ускоряет перезарядку рывка, третий усиливает удар при рывке, пятый даёт двойной выстрел. Собери все шесть для последнего сообщения. Зелёные ячейки восстанавливают один сегмент.')}</p>`;
   return `<div class="tabs">${nav}</div><div class="manual">${html}</div>`;
 }
 function options(){
@@ -182,51 +174,35 @@ function options(){
   row(T('Tutorial hints','Обучающие подсказки'),flip('help'))+row(labels().keys,btn('keys',T('Customize','Изменить'),'keys'));
 }
 function showModal(name,from=''){
-  if(!modal){clearKeys();for(let id of ['tools','ui','hud','retro'])$(id).inert=true;if(activeClassic)Classic.pause();if(state==='play')sound.pause()}
-  if(name==='guide')tab=activeClassic?3:0;
+  if(!modal){clearKeys();for(let id of ['tools','ui','hud'])$(id).inert=true;if(state==='play')sound.pause()}
+  if(name==='guide')tab=0;
   modal=name;previousModal=from;bind='';drawPanel();
 }
 function closeModal(){
   if(bind){bind='';drawPanel();return}
   if(previousModal){
-    const back=previousModal;showModal(back,back==='prefs'||back==='guide'?((state==='play'||activeClassic)?'pause':''):'');return;
+    const back=previousModal;showModal(back,back==='prefs'||back==='guide'?((state==='play')?'pause':''):'');return;
   }
-  for(let id of ['tools','ui','hud','retro'])$(id).inert=false;
+  for(let id of ['tools','ui','hud'])$(id).inert=false;
   modal='';previousModal='';$('veil').hidden=$('dialog').hidden=true;
   put('dialog','');clearKeys();
-  if(activeClassic)Classic.resume();else if(state==='play')sound.start();
+  if(state==='play')sound.start();
 }
 function drawPanel(){
   let l=labels(),body='',big=false,title=l[modal]||'';
-  if(modal==='pause')body=`<nav class="menu">${mainButton('resume',l.resume)}${btn('guide',l.guide,'book')}${btn('prefs',l.prefs,'gear')}${activeClassic?'':btn('again',l.again,'again')}${btn('home',l.home,'home')}</nav>`;
+  if(modal==='pause')body=`<nav class="menu">${mainButton('resume',l.resume)}${btn('guide',l.guide,'book')}${btn('prefs',l.prefs,'gear')}${btn('again',l.again,'again')}${btn('home',l.home,'home')}</nav>`;
   if(modal==='prefs')body=options();
   if(modal==='guide'){big=true;body=guide()}
   if(modal==='keys')body='<p></p>'+Object.keys(defaults).map((v,i)=>`<div class="opt row">${keyNames()[i]}${btn('key-'+v,bind===v?T('Press a key','Нажми клавишу'):keyText(pref.keys[v]),'','',bind===v?'record':'')}</div>`).join('')+btn('reset',T('Restore defaults','Сбросить'),'again','','subtle');
-  if(modal==='restart')body=`<p>${T('Replace your campaign checkpoint and start on the coast? Classic saves stay intact.','Заменить сохранение кампании и начать с берега? Сохранения «Классики» останутся на месте.')}</p>${mainButton('confirm',l.restart)}`;
-  if(modal==='error'||modal==='folder')body=`<p>${T('Choose your Metal Mutant DOS folder containing MAIN.IO and the other .IO and .FIC files. The files stay on your device. The new campaign needs no additional files.','Выбери папку DOS-версии Metal Mutant с MAIN.IO и другими файлами .IO и .FIC. Файлы останутся на устройстве. Новая кампания запускается без них.')}</p>${mainButton('pick',T('Choose folder','Выбрать папку'))}`;
+  if(modal==='restart')body=`<p>${T('Replace your campaign checkpoint and start on the coast?','Заменить сохранение кампании и начать с берега?')}</p>${mainButton('confirm',l.restart)}`;
   $('veil').hidden=$('dialog').hidden=false;
   put('dialog',`<section role="dialog" aria-modal="true" aria-label="${title}" class="panel ${big?'big':''}"><div class="row"><div><div class="eyebrow">Vesper Relay</div><h1>${title}</h1></div>${square('back',previousModal?l.back:l.close,previousModal?'prev':'close')}</div>${body}</section>`);
 }
 function exitToMenu(){
-  if(activeClassic){Classic.pause();activeClassic=false}
   state='home';previousModal='';bind='';closeModal();redrawUI();
 }
-window.onClassicError=()=>{exitToMenu();showModal('error')};
-function launchClassic(){
-  if(!classicFiles&&!pack.files['MAIN.IO']){showModal('folder');return}
-  try{
-    if(!classicFiles)classicFiles=Object.fromEntries(Object.entries(pack.files).map(([k,v])=>[k,Uint8Array.from(atob(v),s=>s.charCodeAt(0))]));
-    captionGroup=[];state='classic';activeClassic=true;redrawUI();Classic.start(classicFiles);sound.levels();
-  }catch(e){console.error(e);window.onClassicError()}
-}
-$('pick').onchange=async e=>{
-  const files={};
-  for(const f of e.target.files)if(/^[\w-]+\.(io|fic)$/i.test(f.name))files[f.name.toUpperCase()]=new Uint8Array(await f.arrayBuffer());
-  if(!files['MAIN.IO']){showModal('error');return}
-  classicFiles=files;exitToMenu();launchClassic();
-};
 function action(a){
-  sound.start();if(!activeClassic)sound.play('tap');
+  sound.start();sound.play('tap');
   if(a==='en'||a==='ru'||['mute','help','calm','reset'].includes(a)){
     if(a==='reset')pref.keys={...defaults};
     else if(a.length===2)pref.lang=a;
@@ -246,11 +222,7 @@ function action(a){
   if(a==='continue'&&save)playFrom(save);
   if(a==='again'){closeModal();playFrom(save)}
   if(a==='home')exitToMenu();
-  if(a==='classic')launchClassic();
-  if(a==='pick'){$('pick').value='';$('pick').click()}
   if(a.startsWith('tab')){tab=+a.slice(3);drawPanel()}
-  if(a==='next'||a==='prev'){page=(page+(a==='next'?1:-1)+pack.pages.length)%pack.pages.length;drawPanel()}
-  if(a==='zoom')document.querySelector('.manual img').classList.toggle('zoom');
   if(a.startsWith('key-')){bind=a.slice(4);drawPanel()}
   if(/^f[012]$/.test(a)&&state==='play'&&!modal)changeForm(+a[1]);
 }
@@ -263,10 +235,6 @@ document.addEventListener('input',e=>{
   let k=e.target.dataset.pref;if(!k)return;
   pref[k]=Number(e.target.value);storeLocal('options',pref);sound.levels();
 });
-function classicInput(e,down){
-  const alias={Digit1:'F1',Digit2:'F2',Digit3:'F3',KeyA:'ArrowLeft',KeyD:'ArrowRight',KeyW:'ArrowUp',KeyS:'ArrowDown'};
-  Classic.key({code:alias[e.code]||e.code,repeat:e.repeat,preventDefault:()=>e.preventDefault()},down);
-}
 function keyboard(e,down){
   if(e.altKey||e.ctrlKey||e.metaKey)return;
   const code=e.code;
@@ -279,12 +247,11 @@ function keyboard(e,down){
   }
   if(down&&!e.repeat&&code==='Escape'){
     e.preventDefault();
-    if(modal)closeModal();else if(state==='play'||activeClassic)showModal('pause');else if(state!=='home')exitToMenu();
+    if(modal)closeModal();else if(state==='play')showModal('pause');else if(state!=='home')exitToMenu();
     return;
   }
-  if(modal||state!=='play'&&!activeClassic){
+  if(modal||state!=='play'){
     if(!down||e.repeat||['SELECT','INPUT'].includes(e.target.tagName))return;
-    if(modal==='guide'&&tab===4&&['ArrowLeft','ArrowRight'].includes(code)){action(code==='ArrowLeft'?'prev':'next');return}
     const buttons=[...document.querySelectorAll(modal?'#dialog button':'#ui button')];
     if(['ArrowDown','ArrowUp'].includes(code)){
       e.preventDefault();let i=buttons.indexOf(document.activeElement);
@@ -295,7 +262,6 @@ function keyboard(e,down){
     }
     return;
   }
-  if(activeClassic){classicInput(e,down);return}
   const fixed={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',KeyS:'down',F1:'f0',F2:'f1',F3:'f2',Digit1:'f0',Digit2:'f1',Digit3:'f2'};
   const k=fixed[code]||Object.keys(pref.keys).find(n=>pref.keys[n]===code);
   if(k){e.preventDefault();if(!e.repeat)trigger(k,down)}
@@ -311,12 +277,12 @@ window.addEventListener('pointerdown',e=>{
 });
 function releasePointer(e){const k=pointers.get(e.pointerId);if(k)trigger(k,false);pointers.delete(e.pointerId)}
 window.addEventListener('pointerup',releasePointer);window.addEventListener('pointercancel',releasePointer);
-function pauseIfNeeded(){if(!modal&&(state==='play'||activeClassic))showModal('pause');clearKeys()}
+function pauseIfNeeded(){if(!modal&&(state==='play'))showModal('pause');clearKeys()}
 window.addEventListener('blur',pauseIfNeeded);document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseIfNeeded()});
 let last=performance.now(),bank=0;
 function frame(now){
   const delta=clamp((now-last)/1000,0,.09);last=now;
-  if(!modal&&!activeClassic){
+  if(!modal){
     t+=delta;
     if(state==='play'){
       bank+=delta;

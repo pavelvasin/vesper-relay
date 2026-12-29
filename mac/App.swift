@@ -58,24 +58,13 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
     func webView(_ webView:WKWebView,decidePolicyFor action:WKNavigationAction,decisionHandler:@escaping (WKNavigationActionPolicy)->Void){
         decisionHandler(action.request.url?.isFileURL == true ? .allow : .cancel)
     }
-    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
-                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
-        guard frame.isMainFrame, webView.url?.isFileURL == true else { completionHandler(nil); return }
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.allowsMultipleSelection = false
-        panel.beginSheetModal(for: window) { response in
-            completionHandler(response == .OK ? panel.urls : nil)
-        }
-    }
     func webView(_ webView:WKWebView,didFinish navigation:WKNavigation!){
         guard smoke else{return}
         // No game save or preferences are written in the headless test.
         let js = """
         (()=>{const ready=$('coast').naturalWidth>0&&!!document.querySelector('.brand');
         spawn(newState());state='play';redrawUI();step(1/120);drawWorld();
-        return [ready,world.p.hp,pack.pages.length,Object.keys(pack.files).length,canvas.width,devicePixelRatio].join(',')})()
+        return [ready,world.p.hp,canvas.width,devicePixelRatio].join(',')})()
         """
         webView.evaluateJavaScript(js){value,error in
             if let problem=error {print(problem);exit(3)}

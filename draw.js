@@ -33,16 +33,20 @@ function label(str,x,y,size=14,col='#eefffa'){
 function rng(s){let a=s|0;return ()=>((a=(Math.imul(a,1664525)+1013904223)>>>0)/4294967296)}
 const dark='#0a1920',iron='#344957',mid='#83949a',ivory='#e9e4cc',light='#ffffeb',orange='#fc6126',cyan='#62fff3',red='#ff4545';
 function joint(x,y,r){
-  disc(dark,x,y,r+1.5);disc(iron,x,y,r);ring(mid,x,y,r*.79,1);disc(dark,x,y,r*.56);disc('#b2c2bb',x,y,r*.23);
+  disc(dark,x,y,r+1.5);disc(tint(y-r,r*2,'#dfeede','#6e8593','#142738','#90a8a8'),x,y,r);
+  ring(iron,x,y,r*.8,1);disc(dark,x,y,r*.59);ring(orange,x,y,r*.41,.92,.18,4.9);disc('#acccc6',x,y,r*.21);
+  line('#effdf9',.7,x-r*.5,y-r*.65,x,y-r*.83,x+r*.42,y-r*.67);
 }
 function armor(x,y,a,len,w,back=false){
   c.save();c.translate(x,y);c.rotate(a);
   box(dark,-w*.44,0,w*.88,len);box(mid,-2,0,4,len);
   poly(dark,-w*.62,-4,w*.49,-5,w*.58,len*.5,w*.28,len-2,-w*.43,len-4,-w*.61,len*.57);
-  poly(back?iron:ivory,-w*.49,-4,w*.4,-3,w*.5,len*.49,w*.17,len-6,-w*.25,len-7,-w*.48,len*.38);
+  poly(back?iron:tint(-4,len,'#839baa','#fff5df','#a9c0c4','#537388'),-w*.49,-4,w*.4,-3,w*.5,len*.49,w*.17,len-6,-w*.25,len-7,-w*.48,len*.38);
   poly(back?'#1a303a':'#89969b',-w*.48,-2,w*.18,1,-w*.04,len*.5,w*.2,len-6,-w*.24,len-7,-w*.48,len*.4);
   line(back?mid:light,1.6,-w*.46,-3,w*.41,-3,w*.45,4);
   line(orange,2,w*.4,4,w*.45,9);line(dark,1,-w*.35,4,-w*.04,6);
+  line('#e8fffb',.7,-w*.27,2,-w*.16,len*.45);line(iron,1,w*.39,len*.43,w*.08,len*.56,w*.11,len*.7);
+  for(let i=0;i<3;i++)line(dark,.7,-w*.31+i*2,len*.55,-w*.31+i*2,len*.72);
   joint(0,len,4.3);c.restore();
 }
 function legs(x,y,phase,air,back=false,dino=false){
@@ -81,7 +85,13 @@ function cyborg(p,phase,motion){
   poly(ivory,-15,-41,-9,-51,5,-54,16,-49,7,-46,-1,-40);
   poly('#90a1a4',-12,-40,-5,-50,4,-53,-1,-42);
   line(light,1.8,-6,-51,6,-54,14,-50);line(cyan,3,6,-40,17,-44);
-  glow(13,-42,11,cyan,.83);joint(-6,-40,4);
+  poly(tint(-56,19,'#758f97','#ffffed','#77949e','#1e3946'),-17,-41,-13,-51,-5,-56,5,-56,13,-52,19,-46,8,-46,0,-44,-9,-39);
+  line(light,1.15,-13,-51,-5,-55,4,-55);line(iron,1.35,-12,-47,-5,-51,3,-50,9,-47);
+  line(orange,1.6,-16,-45,-13,-50,-9,-53);
+  poly(iron,0,-42,18,-45,16,-38,10,-34,1,-35);line(cyan,2.7,3,-41,17,-43);
+  line(light,.85,9,-42,15,-43);
+  for(let j=0;j<4;j++)line(dark,.88,j*2.2,-39,j*2.2+2,-35);
+  glow(13,-42,11,cyan,.83);joint(-6,-40,4.5);
   scarf(-6,-34,t,1+motion*.3);poly(orange,-13,-35,12,-36,10,-30,-3,-27,-15,-31);
   c.save();c.translate(-6,-25);
   let arm=strike?2.65-3.1*strike:phase*.45+.04;
@@ -89,7 +99,7 @@ function cyborg(p,phase,motion){
   poly(dark,-13,-7,-6,-14,7,-12,12,-4,7,8,-11,10,-16,6);
   poly(ivory,-13,4,-10,-6,-5,-11,5,-10,10,-3,4,4,-7,7);
   line(light,2,-9,-6,-4,-11,5,-10);line(orange,4,-12,2,-7,-7);
-  joint(13,29,6);
+  joint(-4,-3,4.3);line(iron,.87,-10,3,-6,5,3,2);joint(13,29,6);
   if(strike){
     line(iron,6,2,41,44,-8);line(cyan,2,9,34,44,-8);
     poly(dark,29,-11,63,-15,69,4,64,18,49,2,34,1);
@@ -116,11 +126,19 @@ function tank(p){
   poly(mid,-52,-8,-16,-24,34,-19,3,-18,-23,-6);
   for(let i=0;i<4;i++)line(dark,3,-36+6*i,-18,-31+6*i,-12);
   line(orange,5,14,-16,43,-14);joint(-6,-24,12);
+  for(let i=-4;i<5;i++)line('#aabeaf',1.3,i*10-3,17,i*10+2,17);
+  poly(tint(-44,29,'#fcf5db','#9dbdc6','#354e65'),-44,-25,-25,-43,-12,-44,3,-33,22,-34,36,-24,12,-19);
+  line(dark,2,-41,-25,-23,-39,-14,-39,-5,-30,14,-29);line(cyan,2,-31,-30,-17,-34,-11,-30);
+  for(let j=0;j<5;j++)line(iron,1.3,-16+4*j,-25,-14+4*j,-21);
+  for(let j=0;j<3;j++)disc(light,-34+6*j,-21,1);
+  line(dark,2,-27,-38,-34,-54);disc(orange,-34,-54,2);glow(-34,-54,6,orange);
   c.translate(3,-20);c.rotate(p.angle);
   let x=-p.attack*42;
   box(dark,x+4,-9,64,18);box('#637d83',x+18,-6,47,10);box(ivory,x+13,-7,45,5);box('#11252e',x+54,-10,15,20);box(orange,x+57,-9,5,17);box(cyan,x+67,-7,3,14);
   poly(dark,-30,-2,-20,-21,-8,-24,18,-19,27,7,1,13,-19,8);poly(ivory,-26,-6,-17,-18,-9,-21,16,-17,20,-9,0,-6,-18,0);
   line(cyan,3,1,-4,18,-7);glow(15,-6,12,cyan);joint(-9,-5,7);
+  for(let j=0;j<5;j++)line(iron,1.45,x+31+j*4,-6,x+29+j*4,-1);
+  line(light,1,x+28,-7,x+53,-7);line(dark,1.5,x+22,2,x+52,2);joint(6,-13,3.5);
   if(p.attack>.08)glow(72,0,43,'#ffb536');
   c.restore();
 }
@@ -129,6 +147,10 @@ function dino(p,phase){
   const dy=Math.sin(t*5)*9;
   poly(dark,9,-23,-46,-20,-98,-36+dy,-50,1,-18,9,13,6,33,-13);
   poly(ivory,-6,-15,-48,-17,-91,-33+dy,-49,-5,-13,1);line(orange,3,-82,-27+dy,-50,-11,-17,-7);
+  for(let j=0;j<6;j++){
+    let x=-86+j*10,y=-30+j*3.1+dy*(1-j/6);
+    line(dark,1.5,x,y-2,x-2,y+6+j);line('#e4f6ea',1,x+2,y-2,x,y+3+j);
+  }
   legs(-12,0,-phase,!p.grounded,true,true);
   poly(dark,-30,-8,-18,-30,12,-29,34,-51,56,-44,32,-8,18,4,-16,9);
   poly(ivory,-26,-11,-15,-27,13,-25,34,-46,51,-41,21,-10,-7,-6);
@@ -136,12 +158,19 @@ function dino(p,phase){
   for(let k=0;k<6;k++)poly(k%2?'#ed571e':orange,-53+k*12,-18-k*1.5,-59+k*12,-27-k*2,-44+k*12,-19-k*1.5);
   legs(1,-1,phase,!p.grounded,false,true);joint(-1,-6,11);line(orange,3,-12,-14,-2,-21,7,-20);
   line(dark,8,29,-14,31,-3,42,2);line(ivory,4,28,-13,31,-5,42,0);
+  for(let j=0;j<4;j++){
+    let x=19+j*5.2,y=-27-j*5.5;
+    line(iron,2,x-5,y-2,x+4,y+5,x+11,y+6);line(light,1,x-4,y-4,x+5,y+3);
+  }
+  for(let j=0;j<3;j++)line('#b5c7c6',1.4,41,2,45+j*3,1,48+j*3,5);
   c.translate(33,-43);c.save();c.rotate(p.attack?.29:.05);
   poly(dark,3,2,43,4,34,16,13,17,-1,9);line(ivory,4,8,12,34,13);c.restore();
   poly(dark,-9,0,1,-16,19,-21,44,-14,47,0,12,5,3,12);
   poly(ivory,-6,-1,2,-13,19,-18,41,-12,43,-6,17,-7,9,0);
   for(let i=0;i<5;i++)poly(light,16+6*i,1,21+6*i,1,17+6*i,7);
-  line(cyan,3,11,-4,23,-8);glow(18,-6,10,cyan);joint(3,1,6);
+  poly(tint(-20,17,'#eefdf5','#8ea6ac','#335269'),-3,-10,5,-16,17,-20,32,-16,44,-9,32,-9,21,-12,11,-9);
+  line(light,1,3,-14,17,-19,31,-15);line(orange,2,-6,-7,7,-14,16,-16);
+  line(dark,2,31,-7,42,-5);disc(dark,40,-7,1.5);line(cyan,3,11,-4,23,-8);glow(18,-6,10,cyan);joint(3,1,6);
   if(p.attack){
     for(let i=0;i<9;i++){
       const x=40+i*13,y=4+Math.sin(t*41+i)*i;
