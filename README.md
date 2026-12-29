@@ -1,8 +1,8 @@
 # Vesper Relay · Kronox
 
-**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.2.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
+**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.3.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
 
-[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.2.0)
+[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.3.0)
 
 Choose **Play Kronox** and a difficulty to start the main expedition. Kenrae has linked his mind to a machine with three bodies. Cross the wetlands, track POL4 through the city, restart the foundry and face Isaak’s trials in five pyramids. Screen numbers identify locations on the map. The first route runs **1 → 129 → 130 → 2**.
 
@@ -22,13 +22,19 @@ Some moves need KYO cartridges. The manual tracks the modules you have. Stand un
 
 In Arcade use A/D or the arrows to move, Space to jump, J to attack, Shift to dash and E for the scout. The form order there is Cyborg, Tank, Dino. See the Arcade manual for remapping.
 
+## Changes in 3.3
+
+The three forms have painted armor and moving joints. Foot placement and track motion follow distance travelled. Kronox uses new creature artwork, with articulated claws, wings and weapons. Both modes and the English and Russian guides use the new machines.
+
+In 008 and 009, shoot the ceiling nests to open the exit. Two shots at the second nest from the left in 009 release Z8. Collect it before leaving the marsh. The hood in 107 is optional. Change bodies to remove it. Older ALOG saves past the nests recover the missing cartridge when loaded.
+
+The new patrol tracks the lift, chooses strides and fires in bursts. Raise Z6 before sending out the scout and stay put until POL4 crosses the open pit. Moving, attacking and transforming drop the shield. Spot controls the lights in 061 and 062. Temposo changes the game frame from 60 to 100 ms.
+
+We checked selected attack events in nine encounters against 96,000 frames with matching random draws. The first projectile impact or miss matched at 1,148 fixed Cyborg positions across five encounters. Moving targets, other forms, the full sequence of random draws and Buzzy respawn delays can differ.
+
 ## Changes in 3.2
 
-The campaign uses new floor and overhead collision profiles across 130 screens. The city patrol changes location on returns to the lift. Check Z21 before leaving. Pass the exam for Z6, then use the controls on floor 4. In the stomach chamber the scout opens a pit and POL4 has to walk over it.
-
-Fly through the blind pipe in both directions. Switch bodies to shed the dispenser cap. Three torpedoes open the colony gate. The double mirrors your moves and Z41 separates the launchers. Shoot the bubble from below on screen 126 and catch Z99. In screen 128 each of the 13 signals lasts 28 counts. Z99 slows that clock by a factor of four.
-
-The simulation uses a nominal 60 ms game frame. Variable attack intervals, patrol selection, moving collisions and the final pickup of Z8 are approximations. The Spot and Temposo settings are saved, with no confirmed effect. Saves from earlier releases beyond the lift can recover missing Z21 and Z41 at load time.
+The main expedition received new ground and ceiling profiles, the blind pipe, the X44 colony gate, the mirrored launchers and the Z99 bubble. The final test has 13 signals. Z99 slows its countdown by a factor of four.
 
 ## Changes in 3.1
 
@@ -59,6 +65,8 @@ The following Node 22+ tests play both modes using simulation inputs. The Kronox
 ```sh
 for level in 1 2 3; do node tests/kronox.mjs "$level" || exit 1; done
 node tests/fidelity.mjs
+node tests/patrol.mjs
+node tests/motion.mjs
 node tests/campaign.mjs
 ```
 

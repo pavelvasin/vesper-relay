@@ -67,28 +67,49 @@ function fight(){
     if(['Skudar','Vopapiersvp'].includes(t)){n=1;weapon='jupiter'}
     if(['Cracouzak','Double','Termitator','AK48','Sauron7','Robodroop'].includes(t))weapon='torpedo';
     if(t==='AK48'){
-      form(2);until(()=>e.clock>.55);tap('shield');form(1);walk(224);
+      form(2);until(()=>e.clock>.55);tap('shield');form(1);walk(249);
       until(()=>e.reload>0);n=1;weapon='jupiter'
     }
     if(t==='Zlorus'){form(2);walk(id()===20?483:233)}
-    if(t==='Blacky'){form(2);ready();until(()=>!p.recharge);tap('shield');walk(645);weapon='bite';n=2}
+    if(t==='Zombie'){
+      form(1);if(id()!==73){
+        until(()=>g.shots.some(b=>Math.abs(b.x-p.x)<161));tap('fork');ready()
+      }
+      form(3);n=3;weapon='torpedo'
+    }
+    if(t==='Blacky'){
+      form(2);walk(183);ready();tap('shield');until(()=>e.frame>13&&!g.shots.length);
+      walk(348);tap('shield');until(()=>g.shots.length);until(()=>!g.shots.length);
+      walk(647);weapon='bite';n=2
+    }
     if(id()===40)n=3;
     if(t==='XYL4'){form(1);walk(370);ready()}
     if(t==='XYL5'||t==='XYLO1'){form(1);walk(t==='XYL5'?267:239);weapon='diagonal'}
-    if(t==='Skudar'||t==='Vopapiersvp'){form(1);walk(e.x-320)}
+    if(t==='Vopapiersvp'){form(1);walk(e.x-320)}
+    if(t==='Skudar'){
+      form(2);walk(208);ready();tap('shield');until(()=>e.frame>=9&&!g.shots.length);
+      walk(390);tap('shield');until(()=>g.shots.length,22);until(()=>!g.shots.length);
+      walk(515);ready();tap('shield');until(()=>!g.shots.length&&e.next-e.frame>53,120);form(1)
+    }
     if(t==='Gosby'){n=1;weapon='jupiter';form(2);walk(500);tap('shield');form(1)}
-    if(t==='Sauron7'){form(1);walk(322);form(2);tap('shield');form(3)}
-    if(t==='Boozl'){form(2);tap('shield');ready()}
-    if(t==='Termitator'){form(1);walk(500);form(2);ready();tap('shield');form(3);weapon='diagonal'}
+    if(t==='Sauron7'){
+      form(2);walk(322);
+      while(e.hp>0){
+        form(2);ready();tap('shield');until(()=>e.open>=22,70);
+        form(1);
+        for(let j=0;j<2&&e.hp>0;j++){ready();tap('jupiter');step()}
+      }
+      ready();continue
+    }
+    if(t==='Boozl'){form(2);ready();until(()=>e.clock>.23)}
+    if(t==='Termitator'){form(2);walk(500);form(3);weapon='diagonal'}
     if(t==='Double'){
       form(1);walk(250);ready();tap('attack');until(()=>e.online);
       form(3);assert(g.has(41));down('shift');tap('se');up('shift');
       until(()=>!g.foes.includes(e));ready();continue
     }
     form(n);ready();face(e.x);
-    if((n===3||weapon==='hypno')&&g.has(6)&&id()!==40&&!['Termitator','Sauron7','Boozl'].includes(t)){
-      until(()=>!p.recharge);
-
+    if((n===3||weapon==='hypno')&&g.has(6)&&id()!==40&&!['Zombie','Termitator','Sauron7','Boozl'].includes(t)){
       form(2);tap('shield');ready();form(n)
     }
     const time=g.time;
@@ -98,8 +119,6 @@ function fight(){
         face(e.x);
         if(weapon==='diagonal'){down('shift');tap('ne');up('shift')}
         else if(weapon==='bite')tap('attack');
-        else if(t==='Boozl'&&e.clock>=2.45&&!p.recharge)tap('shield');
-        else if(t==='Sauron7'&&e.clock>1.21&&!p.recharge){form(2);tap('shield');form(3)}
         else if(weapon==='flame'){down('shift');tap('up');up('shift')}
         else if(weapon==='torpedo'&&e.hp<=10&&t!=='Cracouzak')tap('attack');
         else tap(weapon)
@@ -132,16 +151,16 @@ function drone(){
     down('left');steer('y',d.target[1]);until(()=>d.returning);up('left');
     if(id()===71){assert(g.pit);assert(!g.done('stomach'))}
     steer('y',d.target[1]);steer('x',d.target[0]);
-    if(id()===71)until(()=>g.done('stomach'));
-    if(id()===107){assert(g.helmet);form(1);walk(g.podX)}
+    if(id()===71)until(()=>g.done('stomach'),90);
+    if(id()===107){assert(g.helmet);form(1);assert(g.done('cap'));assert(g.has(8))}
   }
   assert(!g.drone);
-  assert(g.room.droneId?g.has(g.room.item):g.done(g.room.device));
+  assert(id()===107?g.done('cap'):g.room.droneId?g.has(g.room.item):g.done(g.room.device));
 }
 function transit(){
   const r=g.room;
   if(r.risks.length){
-    const tank=r.risks.some(([k])=>k==='beam'||k==='fire');form(tank?3:1);
+    const tank=r.risks.some(([k])=>k==='beam');form(tank?3:1);
     for(const h of r.risks)if(h[0]==='press'){
       walk(h[1]-74);until(()=>g.hazard(h)>.44&&g.hazard(h)<.48);walk(h[1]+64)
     }
@@ -179,8 +198,41 @@ function transit(){
     ready();if(p.x<b)fail('Missed jump')
   }
 }
+function nests(){
+  const target=(index,x,direction='up')=>{
+    const t=g.targets[index];
+    walk(3.125*x);form(3);
+    while(t.hp){
+      const before=t.hp;
+      ready();down('shift');tap(direction);up('shift');
+      until(()=>t.hp===before-1);
+    }
+  };
+  assert.equal(g.foes.length,1);assert.equal(g.foes[0].type,'Buzzy');
+  if(id()===8){
+    assert.equal(g.targets[0].hp,2);
+    target(0,239);
+    assert(g.run.cleared.includes(8));assert.equal(g.foes.length,1);
+    cross();return
+  }
+  assert.deepEqual(Array.from(g.targets,t=>t.hp),[1,2,1,2]);
+  target(0,6);
+  form(2);walk(300);until(()=>g.foes[0].x-p.x<205);ready();tap('flame');until(()=>!g.foes.length);
+  assert(!g.run.cleared.includes(9));
+  target(1,166,'nw');assert(!g.has(8));assert(g.jupiter);
+  target(2,199);target(3,294);
+  assert(g.run.cleared.includes(9));assert(!g.has(8));
+  cross();assert.equal(id(),10);cross(-1);assert.equal(id(),9);
+  assert(!g.foes.length&&!g.pack.length&&g.targets.every(t=>!t.hp));
+  assert(!g.has(8));assert.equal(g.jupiter.x,111*3.125);assert.equal(g.jupiter.y,436-25*2.2);
+  const score=g.run.score;
+  press('left',()=>g.has(8));
+  assert.equal(g.run.score,score+100);assert(!g.jupiter);
+  cross();assert.equal(id(),10);
+}
 function room(){
   const r=g.room;
+  if(r.targets)return nests();
   if(id()===80){form(1);walk(167);tap('up');ready()}
   if(id()===60)transit();
   fight();ready();if(id()!==60)transit();
@@ -203,7 +255,7 @@ function room(){
   if(['blind','cache'].includes(r.device)){walk(r.device==='blind'?137:r.x);drone()}
   if(id()===74){form(1);walk(542);tap('cable');ready()}
   if(id()===75){form(1);walk(535);tap('up');ready()}
-  if(id()===76){form(1);walk(93);tap('up');ready();walk(395);tap('up');ready();walk(738);face(991);ready();tap('cable');ready()}
+  if(id()===76){form(1);walk(93);tap('up');ready();if(p.x<425){walk(395);face(980);tap('up');ready()}walk(738);face(991);ready();tap('cable');ready()}
   if(id()===82){form(1);walk(88);tap('up');ready();use();ready()}
   if([83,85,86,87,92,97,101,110].includes(id())&&(id()!==87||p.x<288)){form(1);ready();face(980);tap('up');ready()}
   if(id()===86){form(1);walk(490);tap('up');ready()}

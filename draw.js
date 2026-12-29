@@ -56,7 +56,7 @@ function actor(p){
   if(p.dash)for(let i=0;i<11;i++)box(colors[p.form]+'a0',-45-i*8,-9-i*6,52+i*4,2);
   if(p.hp<maxHP()&&p.inv>0&&p.inv<1&&Math.sin(t*28)>.1&&!pref.calm)c.globalAlpha=.54;
   c.scale(.56,.56);
-  Armor.paint(c,{form:[1,3,2][p.form],walk:p.walk,move:motion>.06,air:!p.grounded,angle:p.angle||0,axe:true,
+  Armor.paint(c,{form:[1,3,2][p.form],walk:p.walk,stride:p.stride,travel:(p.odometer||0)/.56,move:motion>.06,air:!p.grounded,angle:p.angle||0,axe:true,
     morph:p.transform,action:p.attack?['axe','cannon','flame'][p.form]:'',
     progress:1-p.attack/[.26,.18,.16][p.form]},t);
   if(world.drone)ring(cyan,0,-40,62,2);
@@ -65,18 +65,16 @@ function actor(p){
 function enemy(u){
   if(isGuardian(u)){drawGuardian(u);return}
   const x=u.x,y=center(u),a=u.anim;
-  c.save();c.translate(x,y);c.scale(u.dir,1);
-  let hot=u.fire<.48&&u.kind!=='crawler';
+  c.save();c.translate(x,y);
+  const hot=u.fire<.48&&u.kind!=='crawler';
   const shell=u.flash>0?'#fffbd5':'#9f4743',trim=u.flash?'#ffffff':'#ed8055';
-  if(u.kind==='fly'){
-    for(let d of [-1,1]){
-      c.save();c.scale(d,1);c.rotate(-.35+Math.sin(a*13)*.38);
-      poly(dark,0,0,24,-20,56,-24,32,1,18,15);poly(shell,9,0,25,-18,50,-21,29,-4);line(trim,2,28,-17,49,-21);
-      line('#ff5f4f',3,22,1,38,-8);c.restore();
-    }
-    disc(dark,0,0,22);ring(shell,0,0,20,4,1,5.6);disc(red,3,0,9);disc(light,5,-1,4);glow(4,0,22,red);
-    for(const dx of [-1,1])line(dark,4,dx*10,11,dx*16,22,dx*10,32);
-  }else if(u.kind==='boss'){
+  if(u.kind!=='boss'){
+    const [type,s]=({fly:['Buzzy',.69],crawler:['Carryl',.48],guard:['Grouch',.57],tower:['Blacky',.72]})[u.kind];
+    c.save();c.scale(s,s);
+    Armor.foe(c,{...u,x:0,y:u.kind==='fly'?0:-4,odometer:(u.odometer||0)/s,clock:a,type,rank:40},(u.y-y)/s,a);
+    c.restore();c.scale(u.dir,1)
+  }else{
+    c.scale(u.dir,1);
     for(let i=0;i<3;i++){
       c.save();c.rotate(t*(i%2?-.4:.48)+i*2.3);
       ring(dark,0,0,99+i*14,11,0,4.8);ring(trim,0,0,102+i*14,2,0,4.75);
@@ -95,25 +93,6 @@ function enemy(u){
     for(let i=0;i<9;i++)ring('#ff7739',0,0,57,3,i*.7+t,i*.7+t+.55);
     disc('#ec3928',0,0,43);disc('#36162a',0,0,33);
     glow(0,0,98,red);disc('#ffeac4',0,0,26,hot?19:10);disc('#24172c',0,0,7,13);glow(0,0,38,'#ff5e18');
-  }else{
-    if(u.kind==='crawler'){
-      for(let i=0;i<6;i++){
-        let d=i<3?-1:1,h=(i%3)*9,v=Math.sin(a*12+i*3);
-        line(dark,6,d*h,1,d*(h+13),-12+v*4,d*(h+24+v*6),22);line(shell,3,d*(h+13),-12+v*4,d*(h+21+v*4),10);
-      }
-    }else if(u.kind==='tower'){
-      poly(dark,-37,47,-26,33,-15,20,-14,0,16,-7,24,36,38,47);
-      box(iron,-14,18,28,25);box(trim,-5,23,10,16);
-    }else{
-      for(let j of [-1,1]){armor(j*11,0,j*.45*Math.sin(a*8),25,19,true);armor(j*13,23,0,20,14,true)}
-      poly(dark,-33,-6,-24,-31,9,-40,28,-27,37,15,-6,20,-29,15);
-      poly(shell,-22,-12,-17,-31,8,-37,30,-20,12,-11);line(trim,2,-13,-30,10,-36,25,-26);
-    }
-    poly(dark,-34,5,-27,-19,-8,-31,24,-22,36,-1,19,17,-22,14);
-    poly(shell,-30,-2,-24,-17,-8,-28,20,-20,25,-10,1,-12,-14,1);
-    line(trim,2,-24,-18,-8,-28,19,-20);
-    joint(-15,2,9);line(red,5,6,0,28,-5);line(light,2,11,0,21,-3);glow(19,-3,16,red);
-    if(u.kind!=='crawler'){box(dark,14,6,37,13);box(iron,22,8,28,4);box(red,47,8,4,11)}
   }
   if(hot){glow(26,0,46,'#ff541b');ring('#ffdc88',0,0,38+u.fire*36,2.6)}
   if(u.hp<u.max&&u.kind!=='boss'){box(dark,-22,-51,44,5);box('#ff7146',-21,-50,42*u.hp/u.max,3)}
@@ -332,7 +311,7 @@ function drawGuardian(u){
     const mirror={...world.p,walk:k*6,form:u.form??0,dir:1,angle:0,attack:u.fire>1.38?.12:0,dash:0};
     glow(0,-51,93,'#f51f42',.67);
     c.save();c.scale(.56,.56);
-    Armor.paint(c,{form:[1,3,2][mirror.form],walk:k*6,move:true,mirror:true,axe:true,
+    Armor.paint(c,{form:[1,3,2][mirror.form],walk:k*6,stride:u.stride,travel:(u.odometer||0)/(.56*1.34),mirror:true,axe:true,
       action:mirror.attack?['axe','cannon','flame'][mirror.form]:'',progress:.46},k);c.restore();
     for(let j=0;j<16;j++)box('#ff214964',-54,-103+j*7,109,2);
     poly(red,-12,-135,12,-135,0,-120);glow(0,-130,31,red);c.restore();return;

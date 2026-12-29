@@ -180,10 +180,13 @@ function movePlayer(dt){
     p.vx+=(dx*[329,263,385][p.form]-p.vx)*Math.min(1,dt*(p.grounded?24:13));
     p.vy=Math.min(1100,p.vy+1840*dt);
   }
-  p.walk+=abs(p.vx)*dt/22;
+  const priorX=p.x;
   let lastY=p.y;p.x+=p.vx*dt;p.y+=p.vy*dt;
   const s=g.sentinel;
   p.x=clamp(p.x,g.boss?9825:s?s.ox-690:28,s?s.ox+270:gate?gate.x-42:g.map.end-30);
+  const travel=p.grounded?(p.x-priorX)*p.dir:0;
+  p.walk+=Math.abs(travel)/22;p.odometer=(p.odometer||0)+travel;
+  p.stride=Math.abs(travel)>dt*7?1:Math.max(0,(p.stride||0)-8*dt);
   p.grounded=false;
   for(const [x,h,len] of g.terrain){
     if(p.x>x-14&&p.x<x+len+14&&p.vy>=0&&lastY<=h+.2&&p.y>=h){
@@ -313,10 +316,16 @@ function fight(dt){
     if((u!==g.boss&&u!==g.sentinel&&abs(u.x-p.x)>830)||gate&&u.x>gate.x)continue;
     const dx=p.x-u.x,r=abs(dx),dir=Math.sign(dx)||1;
     u.dir=dir;
-    if(isGuardian(u)){guardAI(u,dt);continue}
+    const previous=u.x;
+    const measure=()=>{
+      u.odometer=(u.odometer||0)+(u.x-previous)*dir;
+      u.stride=Math.abs(u.x-previous)>.0001?1:Math.max(0,(u.stride||0)-9*dt)
+    };
+    if(isGuardian(u)){guardAI(u,dt);measure();continue}
     if(u.kind==='crawler'||u.kind==='guard'){
       if(r<478&&r>33)u.x=clamp(u.x+dir*dt*(u.kind==='guard'?102:135),Math.max(u.left,u.ox-435),Math.min(u.right,u.ox+435));
     }
+    measure();
     if(u.kind==='fly'){
       u.y=u.oy+Math.sin(u.anim*2.6)*43;u.x=u.ox+Math.cos(u.anim*1.8)*75;
     }

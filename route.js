@@ -66,6 +66,8 @@ function shapeKronox(rooms){
   }
   // The submerged bed has collision, but the Mutant cannot breathe there.
   rooms[7].water=[KX(140),KX(220),KZ(-47)-38];
+  rooms[8].targets=[[239,93,2]];
+  rooms[9].targets=[[7,97,1],[111,103,2,8],[199,99,1],[294,96,2]];
   rooms[59].platform=3.84;
   // The spring, the first pair of hydraulic controls and the launch zones are separate.
   rooms[82].x=KX(143);
@@ -127,7 +129,7 @@ const Atlas=(()=>{
   scene(6,'Shelter in the reeds','Укрытие в камышах',station(500));
   scene(7,'Drowned trail','Затопленная тропа',{});
   scene(8,'Pollinators','Опылители',{},'Buzzy');
-  scene(9,'Under the gantry','Под эстакадой',{},'Buzzy*4');
+  scene(9,'Under the gantry','Под эстакадой',{},'Buzzy');
   scene(10,'Imperial wreck','Обломки фрегата',{});
   scene(11,'Magnetic coupler','Магнитный захват',{...item(2,397),suspended:true});
   scene(12,'The hunter','Охотник',{},'Khoelmos');
@@ -225,7 +227,7 @@ const Atlas=(()=>{
   scene(104,'Valve C1','Вентиль C1',{device:'valve',bit:6,x:72});
   scene(105,'Air reservoir • C2','Ресивер • C2',{device:'valve',bit:7,x:144});
   scene(106,'Blind conduit','Слепой трубопровод',{device:'blind',x:226});
-  scene(107,'Jupiter Alpha','Юпитер Альфа',{...item(8,520),device:'cache',droneId:'z8'});
+  scene(107,'Blindfold','Колпак',{device:'cache',droneId:'cap'});
   scene(108,'Colony gate','Ворота колонии',{device:'bulkhead',x:KX(278)});
   scene(109,'Shell patrol','Панцирный патруль',{},'Cracouzak*3');
   scene(110,'H4 • Transit','Н4 • Переход',{device:'h4'});

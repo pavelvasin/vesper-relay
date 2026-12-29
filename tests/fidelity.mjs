@@ -70,7 +70,7 @@ for(let n=0;n<256;n++){
   assert.equal(!g.p.hp,rupture);
   if(rupture){lethal++;continue}
   if(raised)safeOpen.push(n);
-  g.p.form=3;g.enter(91,150);g.key('left',true);run(g,670);assert.equal(g.room.id,raised?106:91)
+  g.p.form=3;g.enter(91,150);g.key('left',true);run(g,1050);assert.equal(g.room.id,raised?106:91)
 }
 assert.equal(lethal,104);assert.deepEqual(safeOpen,[137]);
 for(const [bit,id] of [90,90,95,96,99,100,104,105].entries()){
@@ -78,7 +78,7 @@ for(const [bit,id] of [90,90,95,96,99,100,104,105].entries()){
   assert.equal(g.run.pressure,1<<bit)
 }
 for(const form of [1,2,3]){
-  const g=load(90,310,form);g.run.pressure=137;g.enter(91,155);g.key('left',true);run(g,640);
+  const g=load(90,310,form);g.run.pressure=137;g.enter(91,155);g.key('left',true);run(g,1030);
   assert.equal(g.room.id,form===3?106:91)
 }
 for(const [id,kind] of [[81,'cannon'],[79,'cannon'],[71,'torpedo'],[116,'jupiter'],[118,'torpedo'],[122,'axe'],[125,'hypno']]){
@@ -97,7 +97,8 @@ for(const [id,kind] of [[81,'cannon'],[79,'cannon'],[71,'torpedo'],[116,'jupiter
   }
 }
 {
-  const g=load(71,878,2);tap(g,'scout');assert(!g.drone);tap(g,'shield');run(g,40);tap(g,'scout');assert(g.drone?.task);
+  const bare=load(71,878,2);tap(bare,'scout');assert(bare.drone?.task);
+  const g=load(71,878,2);tap(g,'shield');run(g,40);tap(g,'scout');assert(g.drone?.task);
   tap(g,'attack');assert(!g.done('stomach'))
 }
 {
@@ -121,22 +122,46 @@ for(const [id,kind] of [[81,'cannon'],[79,'cannon'],[71,'torpedo'],[116,'jupiter
   }
 }
 {
-  const frames=(id,n,x=100)=>{
-    const g=load(id,x),e=g.foes[0],shots=[],open=[],closed=[],phased=[];
-    for(let j=0;j<=n;j++){
-      e.clock=j*.06+.00001;const k=g.shots.length;g.bossStep(e);
+  const frames=(id,n,x=100,draws=[])=>{
+    const g=load(id,x),e=g.foes[0],shots=[],open=[],closed=[],phased=[],hits=[];
+    g.patrolRandom=()=>0;g.nextRandom=limit=>{
+      const value=draws.shift()??limit-1;assert(value>=0&&value<limit);return value
+    };
+    let j=0;g.damage=amount=>hits.push([j,amount]);
+    for(;j<=n;j++){
+      e.clock=j*.06;const k=g.shots.length;g.bossStep(e);g.bossStep(e);
       if(g.shots.length>k)shots.push(j);
       if(e.open)open.push(j);if(e.closed)closed.push(j);if(e.phased)phased.push(j)
     }
-    return {shots,open,closed,phased}
+    return {shots,open,closed,phased,hits,bullets:g.shots}
   };
-  assert.deepEqual(frames(116,23).shots,[1,4,7,10,13,16,19,22]);
-  assert.deepEqual(frames(122,37).shots,[6,16,26,36]);
+  const span=(first,count)=>Array.from({length:count},(_,i)=>first+i);
+  assert.deepEqual(frames(81,45,100,[4,2,0]).shots,[13,34]);
+  assert.deepEqual(frames(94,20,447,[0]).hits,[[16,20]]);
+  assert.deepEqual(frames(94,18,566,[1,0]).hits,[[10,1]]);
+  assert.deepEqual(frames(113,22,325,[0,0]).hits,[[12,1],[18,1]]);
+  assert.deepEqual(frames(116,50,100,[1,1,4]).shots,[6,9,12,15,30,33,36,39,42,45,48]);
+  assert.deepEqual(frames(116,50,325,[1,7]).shots,[6,9,12,15,50]);
+  const guns=frames(118,20,100,[0,0,1,2,3]);
+  assert.deepEqual(guns.closed,span(8,9));
+  assert.deepEqual(Array.from(guns.bullets,b=>[b.x,b.y,b.hit]),[[650,436-2.2*54,5],[193*3.125,436-2.2*33,5]]);
+  assert.deepEqual(frames(118,20,425,[1,1,1,0]).hits,[[16,4],[18,4]]);
+  assert.deepEqual(frames(118,20,510,[1,1,0]).hits,[[14,3]]);
   assert.equal(frames(119,80).open.length,0);
-  const close=frames(119,42,320);assert.equal(close.open[0],12);assert.equal(close.open.length,24);
-  assert.equal(frames(121,17).phased[0],6);
-  assert.deepEqual(frames(118,172).closed,Array.from({length:9},(_,j)=>154+j));
-  assert.deepEqual(frames(71,20).shots,[6,12]);
+  const close=frames(119,70,325,[1,9,1,6,0,1,8,5,0,1]);
+  assert.deepEqual(close.open,[...span(14,24),...span(44,24)]);
+  assert.deepEqual(close.hits,[[36,3],[66,3]]);
+  const feint=frames(119,22,325,[0,0]);
+  assert.deepEqual(feint.open,[]);assert.deepEqual(feint.hits,[[18,3]]);
+  assert.deepEqual(frames(121,39,100,[17,8,178,14,0]).phased,[...span(0,14),...span(34,6)]);
+  assert.deepEqual(frames(121,24,100,[2,0,6,17,2,0]).hits,[[16,3]]);
+  assert.deepEqual(frames(122,41).shots,[10,20,30,40]);
+  const skudar=frames(125,56,100,[3,0,2,3,3,0]);
+  assert.deepEqual(skudar.shots,[9,27,54]);assert.equal(skudar.bullets[0].hit,101);
+  assert.deepEqual(frames(125,195,500,[3,0,1,0]).shots,[9,75,192]);
+  const unsafe=load(125,100);run(unsafe,180);assert.equal(unsafe.p.hp,0);
+  const guarded=load(125,100,2);tap(guarded,'shield');run(guarded,180);assert.equal(guarded.p.hp,100);
+  assert.deepEqual(frames(71,56).shots,[13,34,55]);
   for(const id of [74,107]){
     const g=load(id,76,2);g.run.gear=g.run.gear.filter(k=>k!==g.room.item);tap(g,'scout');assert(!g.drone)
   }

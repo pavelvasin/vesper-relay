@@ -13,12 +13,13 @@ def build(output):
     html=re.sub(r'\?v=[0-9.]+(?=")', '', (ROOT/"index.html").read_text())
     html=html.replace('<link rel="stylesheet" href="style.css">','<style>'+(ROOT/'style.css').read_text()+'</style>')
     html=re.sub(r'<meta property="og:[^>]+>\n?', '', html)
-    for p in (ROOT/'assets').glob('*.png'):
-        html=html.replace("assets/"+p.name,"data:image/png;base64,"+encode(p))
     def script(m):
         source=(ROOT/m[1]).read_text()
         return "<script>"+source.replace("</script",r"<\/script")+"</script>"
     html=re.sub(r'<script src="([^"]+)"></script>',script,html)
+    # Resolve the artwork referenced by the scripts as well as the static images.
+    for p in (ROOT/'assets').glob('*.png'):
+        html=html.replace("assets/"+p.name,"data:image/png;base64,"+encode(p))
     output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(html)
     print(f"{output} / {len(html):,} characters")

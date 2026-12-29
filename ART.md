@@ -1,6 +1,12 @@
 # Art direction
 
-The four static background paintings in the assets directory were produced using the built-in OpenAI image generation tool. Characters, foreground terrain, environmental particles, weapon effects, the wordmark, and the Mac icon are drawn separately in code.
+The four background paintings and four transparent character sheets were generated with the built-in OpenAI image generation tool. The foreground, effects, scarf, rigging, mechanical links, wordmark and Mac icon are drawn in code.
+
+## Character animation
+
+Each PNG sheet has nine parts. `armor.js` crops the parts once, assigns the joint pivots and caches tinted plates. The rider sheet provides the helmet, torso, pelvis, arm, gauntlet, axe, thigh, shin and foot. The chassis sheet supplies the two jaws, body, tail and legs of Dino and the three moving assemblies of the Tank.
+
+The planted foot moves back in local coordinates by the distance the character actually travelled. The other foot follows a raised return arc. A two-link solver positions knees and elbows. The driving wheel angle and track displacement use the same distance. The fauna sheet supplies the amphibian, clawed creatures, insects and apparitions. The imperial sheet supplies the guards, turrets and bosses. Some enemies share parts and use different lighting, equipment and poses.
 
 ## Title · assets/title.png
 

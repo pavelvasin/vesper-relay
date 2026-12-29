@@ -11,17 +11,29 @@ const KRank={Djabame:30,Gromx:12,Gromlo:9,Gromalin:45,Buzzy:15,Khoelmos:112,Zlor
   POL4:1000,Cervax:100,Blacky:150,Polyglot:5,Zombie:58,Robodroop:500,Cracouzak:200,Vopapiersvp:200,
   AK48:200,Sauron7:200,Boozl:200,Skudar:200,Gosby:1000,Termitator:5000,Double:250};
 const KFLOOR=399;
+const KBody=[[],[[-6,6,0,62]],[[-9,14,0,49],[-37,-9,4,10],[5,27,44,59]],[[-11,12,0,54]]]
+  .map(parts=>parts.map(([l,r,b,t])=>[KX(l),KX(r),b*2.2,t*2.2]));
 // Gameplay frames normally take three 50 Hz ticks. Effects can add individual ticks.
 const FRAME=.06;
+const KArc=[[0,0,0],[2,0,0],[3,9,40],[4,34,52],[5,60,43],[5.5,85,28],[6,110,13],[7,121,7],[8,128,0]];
+function jumpAt(frame){
+  let i=1;
+  while(i<KArc.length-1&&frame>KArc[i][0])i++;
+  const [a,x,y]=KArc[i-1],[b,u,v]=KArc[i],f=clamp((frame-a)/(b-a),0,1);
+  return [KX(x+(u-x)*f),2.2*(y+(v-y)*f)]
+}
+function support(r,x){
+  const y=KGround(r,clamp(x,0,999));
+  return y===625?Math.min(KGround(r,x-KX(6)),KGround(r,x+KX(6))):y
+}
 function exposed(e){
   const n=e.frame??0;
   switch(e.type){
     case 'Double':return !!e.online;
     case 'Sauron7':return e.open>0;
-    case 'AK48':return e.reload>0;
-    case 'Gosby':return !e.phased;
+    case 'AK48':case 'Robodroop':return n>=4;
+    case 'Gosby':return e.phased===false;
     case 'Termitator':return n>=4&&!(e.closed>0);
-    case 'Robodroop':return n%32>=12&&n%32<28;
     default:return true
   }
 }
@@ -37,19 +49,26 @@ const zoneTitle=z=>({marsh:T('Kronox wetlands','Болота Кронокса'),
 const KSave=()=>{const s=read('kronox.3',null);return s&&Atlas[s.at]?.device==='alog'&&Array.isArray(s.gear)?s:null};
 class Kronox {
   constructor(level=1,restore=null){
-    this.run=restore?structuredClone(restore):{at:1,level,gear:[],visits:[],cleared:[],done:[],floor:1,pressure:98,revision:32,patrolLevel:1,systems:[true,false,true,false],
+    this.run=restore?structuredClone(restore):{at:1,level,gear:[],visits:[],cleared:[],done:[],floor:1,pressure:98,revision:33,patrolLevel:1,systems:[true,false,true,false],
       score:0,seed:Math.floor(Math.random()*0x7fffffff),playTime:0};
     if(!this.run.revision){
       this.run.revision=31;this.run.floor=[1,2,4,3,0][this.run.floor]??this.run.floor;this.run.pressure=this.done('pressure')?137:98;
       if(this.run.at===46||this.run.at===53)this.run.done=this.run.done.filter(k=>k!=='boots')
     }
     const s=this.run;
-    if(s.revision!==32){
+    if(s.revision<32){
       s.patrolLevel=1;s.systems=[true,this.done('trap')||this.done('open'),true,false];s.revision=32;
       if(this.done('exam')&&!this.has(6))s.gear.push(6);
       if(!this.done('arod'))s.gear=s.gear.filter(k=>k!==99);
       if(s.at>=72&&s.at<=128&&(!this.has(21)||!this.has(41)))s.legacyWX=true
     }
+    // Before 3.3 the early Jupiter pickup was assigned to an unrelated trap.
+    if(s.revision<33){
+      if(s.at>9&&s.at<129&&!this.has(8))s.gear.push(8);
+      s.revision=33
+    }
+    s.patrolSeed??=s.seed&65535;
+    s.targets??={};
     this.p={form:1,x:190,y:KFLOOR,dir:1,hp:100,walk:0,guard:0,inv:0,morph:0,lock:0,stun:0,attack:0};
     this.keys=new Set();this.time=0;this.menu=null;this.message='';this.until=0;
     this.enter(this.run.at,restore?Atlas[this.run.at].x:185);
@@ -75,11 +94,13 @@ class Kronox {
     const r=this.room=Atlas[id],s=this.run,p=this.p;
     if(!s.visits.includes(id))s.visits.push(id);
     this.age=0;this.dropX=r.drop&&s.cleared.includes(id)?640:null;this.shots=[];this.sparks=[];this.mode=null;this.drone=null;this.menu=null;
-    this.vents=new Map();
+    this.vents=new Map();this.barrel=null;
     this.message='';this.until=0;this.lastAction='';this.arrow=0;
-    Object.assign(p,{x,y:KFLOOR,vy:0,vx:0,air:false,move:0,attack:0,stun:0,lock:0,swing:null,inv:.7,guard:0});
+    Object.assign(p,{discharge:0,x,y:KFLOOR,vy:0,vx:0,air:false,move:0,arc:null,stride:0,odometer:0,attack:0,stun:0,lock:0,swing:null,inv:.7,guard:0,
+      hiccup:0,hiccupLift:0,strideTime:0});
     this.pack=s.cleared.includes(id)?[]:[...r.foes];this.foes=[];this.spawnWait=0;
-    this.spawn();
+    if(id===129&&x===46)p.x=89;
+    if(id===10&&!this.has(8))this.tell(T('Return to 009 for Jupiter Alpha. You will need it at the fifth pyramid.','Вернись на 009 за «Юпитером». Без него не пройти пятую пирамиду.'),8);
     if(id===1)this.tell(T('Kenrae online. Reach the city beyond the marsh.','Кенрай на связи. За болотами нас ждёт город.'),4);
     if(id===29)this.tell(T('Use ↑ ↓ to select a floor. Walk left or right to exit.','Выбери этаж стрелками ↑ ↓ и выйди влево или вправо.'),4);
     if(id===71)p.dir=-1;
@@ -98,7 +119,16 @@ class Kronox {
       if(p.y>555){const deck=r.decks.find(([,b])=>b>p.x)||r.decks.at(-1);p.x=clamp(p.x,deck[0]+4,deck[1]-4);p.y=deck[2]}
     }
     if(this.underRoof(p.x,p.y,p.form)&&!this.underRoof(p.x,p.y,3))p.form=3;
-    this.intercept=false;this.pit=false;this.radarUntil=0;this.helmet=false;this.podX=null;
+    this.intercept=false;this.pit=false;this.radarUntil=0;this.helmet=false;this.podX=id===107&&this.done('cap')?s.capX:null;
+    this.targets=(r.targets||[]).map(([x,z,hp,loot])=>{
+      const key=id+'-'+x;
+      return {key,x:KX(x),y:KZ(z),hp:s.targets[key]??hp,loot,points:hp*5,
+        bounds:hp===2?[-7,8,-9,6]:[-4,5,-6,6]}
+    });
+    // Buzzy guards the nests. Only the destructible nests count towards the exit.
+    if(r.targets)this.pack=this.targets.some(t=>t.hp)?['Buzzy']:[];
+    this.spawn();
+    this.jupiter=id===9&&s.jupiterDown&&!this.has(8)?{x:KX(111),y:KZ(25)}:null;
     if(r.sweep)this.sweepWait=1.7;
     if(r.unknown)this.tell(T('Colony detected • count unknown','Колония • число врагов неизвестно'));
     this.edgeWait=.25;this.platformX=this.ferry();
@@ -109,10 +139,14 @@ class Kronox {
     const staticGun=['XYL4','XYL5','XYLO1','Djabame','Blacky','Robodroop','Vopapiersvp','Sauron7','AK48','Skudar','Boozl','Termitator','POL4','Cervax'].includes(type);
     const max=type==='Double'?100:Math.round((rank>500?65:rank>160?42:rank>65?26:rank>20?16:10)*(1+.14*(this.run.level-1)));
     const anchor=({Djabame:772,Gromx:778,Rolo:253,Carryl:735,Blacky:847,Robodroop:772,
-      Vopapiersvp:500,AK48:500,Sauron7:500,Boozl:500,Skudar:813,Polyglot:900,POL4:187})[type]||800;
+      Vopapiersvp:500,AK48:500,Sauron7:500,Boozl:500,Skudar:813,Polyglot:900,POL4:KX(this.intercept?330:60)})[type]||800;
     const x=this.p.x>540&&type!=='POL4'?1000-anchor:anchor;
     this.foes.push({type,rank,x,origin:x,y:aerial?244:KFLOOR-64,dir:x>this.p.x?-1:1,clock:0,aerial,staticGun,max,hp:max,
       fire:1.4,flash:0,delay:0,freeze:0,serial:0,form:1});
+    if(type==='Buzzy'){
+      const live=this.targets.filter(t=>t.hp),nest=live[this.age?this.nextRandom(live.length):live.length-1];
+      Object.assign(this.foes.at(-1),{x:nest.x,y:nest.y-22,hp:5,max:5})
+    }
   }
   burst(x,y,color,n=12){
     for(let i=0;i<n;i++){
@@ -127,7 +161,7 @@ class Kronox {
   }
   underRoof(x,y,form){
     const height=[0,62,59,49][form]*2.2;
-    return this.room.ledges.some(([l,r,b,t])=>x>l&&x<r&&y>t&&y-height<b-1)
+    return this.room.ledges.some(([l,r,b,t])=>x+KX(6)>=l&&x-KX(6)<r&&y>t&&y-height<b-1)
   }
   hazard(h){return h[0]==='fire'?(this.vents.get(h[1])??.94):((this.age+h[3])%h[2])/h[2]}
   mirror(){
@@ -141,21 +175,27 @@ class Kronox {
   }
   change(n){
     const p=this.p;
-    if(p.morph>0||p.stun>0||p.air||p.swing||this.drone||this.menu||p.form===n||p.charging)return;
+    if(p.discharge>0||p.morph>0||p.stun>0||p.air||p.swing||this.drone||this.menu||p.form===n||p.charging)return;
     if(this.underRoof(p.x,p.y,n))return this.tell(T('Low passage','Низкий проход'));
     if(n!==3&&this.room.id===91&&p.x>=714&&p.x<=880)return this.tell(T('Clear the hatch first','Сначала выезжай из-под затвора'));
     if(this.helmet){
       this.helmet=false;this.podX=p.x+KX(10);
-      this.tell(T('Capsule released • recover it','Капсула упала • подбери её'))
+      this.flag('cap');this.run.capX=this.podX;
+      this.tell(T('Visor clear • move on','Обзор свободен • можно идти дальше'))
     }
-    p.oldForm=p.form;p.form=n;p.morph=.24;p.lock=.24;p.attack=0;sound.play('switch');
+    p.guard=0;p.oldForm=p.form;p.form=n;p.morph=.24;p.lock=.24;p.attack=0;sound.play('switch');
     if(this.mirror()?.online)this.mirror().form=n;
     this.burst(p.x,p.y-78,'#8af5ec',22)
   }
-  damage(amount){
-    let p=this.p;if(p.inv>0||this.menu||p.guard>0)return;
+  touches(x,y,hw=0,hh=0){
+    const p=this.p,dx=(x-p.x)*p.dir,dy=p.y-y;
+    return KBody[p.form].some(([l,r,b,t])=>dx+hw>=l&&dx-hw<=r&&dy+hh>=b&&dy-hh<=t)
+  }
+  damage(amount,timed=false){
+    let p=this.p;if((!timed&&p.inv>0)||this.menu||p.guard>0)return;
     p.hp=Math.max(0,p.hp-Math.round(amount*(.86+this.run.level*.14)));
-    p.inv=.93;p.stun=.15;sound.play('hurt');this.burst(p.x,p.y-76,'#ff6535');
+    if(!timed)p.inv=.93;
+    p.stun=timed&&amount===1?.04:.15;sound.play('hurt');this.burst(p.x,p.y-76,'#ff6535');
     if(!p.hp)this.lose()
   }
   lose(){
@@ -281,6 +321,7 @@ class Kronox {
       if(p.form!==1||p.air)return;
       if(this.underRoof(p.x,p.y-18,1)||r.id===91&&!this.done('pressure'))return this.tell(T('Not enough headroom','Низкий потолок'));
       const ferry=r.platform&&Math.abs(p.x-this.platformX)<55;
+      p.arc=r.platform?null:{frame:0,dir:p.dir,start:p.y};
       p.vy=ferry?-745:-579;p.air=true;p.vx=p.dir*(ferry?272:503);p.lock=.2;sound.play('jump');
     }else if(kind==='cable'){
       if(p.form!==1)return;
@@ -299,10 +340,11 @@ class Kronox {
       p.swing={from:p.x,start:p.y,to,end:Math.min(KGround(r,to),425),t:0};p.lock=1.09;sound.play('dash');
     }else if(kind==='shield'){
       if(p.form!==2)return this.tell(T('Select Dino','Выбери Дино'));
-      if(p.recharge>0)return this.tell(T('Shield charging','Щит заряжается'));
-      p.guard=3.5;p.recharge=7;p.lock=.2;sound.play('switch')
+      if(p.guard&&this.mode?.type!=='final')return;
+      p.guard=1;p.lock=.2;sound.play('switch')
     }else{
       if(kind==='hypno'&&p.form!==2||kind==='jupiter'&&p.form!==1)return;
+      p.guard=0;
       if(twin?.online&&kind==='torpedo'){
         const inverted=this.has(41);
         // Both launchers receive the command. The inverter separates the two diagonals.
@@ -317,15 +359,28 @@ class Kronox {
       if(this.has(99)&&this.mode)p.lock*=.76;
       p.attack=Math.min(.31,p.lock);p.animLength=p.attack;
       if(missile||gun||hyp){
-        let angle=y<0?(x?-.60:-Math.PI/2):0;
+        let angle=y<0?(x?(r.id===118?-.57:-.60):-Math.PI/2):0;
         p.angle=angle;const dx=Math.cos(angle)*p.dir,dy=Math.sin(angle);
-        this.shots.push({kind,x:p.x+dx*48,y:p.y-65+dy*42,vx:dx*(missile?493:735),vy:dy*735,
-          life:2,hit:missile?18:hyp?9:5,owner:true});sound.play(missile?'break':'shot')
+        if(gun&&r.targets&&y<0){
+          const side=x?p.dir:0;
+          p.attack=p.animLength=p.lock=6*FRAME;
+          this.barrel={at:this.time+(side?3:5)*FRAME,kind,x:p.x+KX((side?10:-4)*p.dir),y:p.y-(side?42:52)*2.2,
+            vx:side*KX(10)/FRAME,vy:-22/FRAME,side,life:2,hit:5,owner:true}
+        }else this.shots.push({kind,x:p.x+dx*48,y:p.y-65+dy*42,vx:dx*(missile?493:735),vy:dy*735,
+          life:2,hit:missile?18:hyp?9:5,owner:true});
+        sound.play(missile?'break':'shot')
       }else{
         const reach={punch:117,axe:161,fork:217,tail:255,bite:209,flame:268,jupiter:345}[kind],dir=kind==='tail'?-p.dir:p.dir;
         sound.play(kind==='flame'||kind==='tail'?'fire':kind==='jupiter'?'pulse':'axe');
         for(let e of this.foes){
           const dx=(e.x-p.x)*dir;
+          if(e.type==='Skudar'&&kind==='jupiter'){
+            p.attack=p.animLength=p.lock=68*FRAME;p.discharge=54*FRAME;continue
+          }
+          if(e.type==='Buzzy'){
+            if(kind==='flame'&&dx>=KX(-4)&&dx<=KX(93)&&p.y-e.y>=42*2.2&&p.y-e.y<=58*2.2)this.strike(e,kind,5);
+            continue
+          }
           if(dx>=-46&&dx<reach+39&&Math.abs(e.y-(p.y-93))<(kind==='flame'||kind==='jupiter'?176:118))
             this.strike(e,kind,({punch:7,axe:11,fork:6,tail:7,bite:12,flame:5,jupiter:21})[kind])
         }
@@ -373,18 +428,24 @@ class Kronox {
     }
     if(type==='Termitator')return T('Tank • from the centre aim up at the heart','Танк • из центра бей по сердцу вверх по диагонали');
     if(type==='Sauron7')return T('Close in until the visor rises','Приблизься, чтобы часовой поднял забрало');
-    if(type==='Skudar')return 'Z8  ·  '+T('Cyborg + J','Киборг + J');
+    if(type==='Skudar')return T('Cross the centre • shield a shot with S • then 1 and J','Пройди за центр • прими выстрел щитом S • затем 1 и J');
     if(type==='Cracouzak')return T('Use an X44 torpedo','Примени торпеду X44');
     if(type==='XYL5'||type==='XYLO1')return T('Tank • intercept on the upper diagonal','Танк • стреляй по диагонали вверх');
-    if(type==='Blacky')return T('Shield the approach • strike the turret up close','Под прикрытием щита дойди до турели и бей в упор');
-    if(['AK48','Sauron7','Robodroop'].includes(type))return T('Fire when the shield drops','Стреляй, когда исчезнет щит');
+    if(type==='Blacky')return T('Block, then advance between shots • bite up close','Прикройся, иди между выстрелами • вблизи кусай');
+    if(type==='AK48')return T('Shield the bursts • advance on reload','Прикройся щитом • наступай при перезарядке');
     if(type==='Gosby')return T('Strike when the ghost takes shape','Бей призрака, когда он обретёт плоть');
     if(e.aerial)return T('Catch it in Dino’s fire','Подожги цель огнём Дино');
     return T('Tank • Space to shoot. Cyborg • F to parry.','Танк • Пробел для стрельбы. Киборг • F для парирования.')
   }
   patrol(){return this.run.patrolLevel}
+  patrolRandom(n){
+    const s=this.run;
+    s.patrolSeed=(Math.imul(s.patrolSeed,0x7ab7)+0xf881)&65535;
+    return Math.floor(s.patrolSeed*n/65536)
+  }
   relocate(){
-    if(!this.done('stomach'))this.run.patrolLevel=this.nextRandom(5)
+    if(this.done('stomach'))return;
+    this.run.patrolLevel=[1,2,4,3,0][this.patrolRandom(5)]
   }
   floorText(){
     const f=this.run.floor;
@@ -416,7 +477,8 @@ class Kronox {
     }
     if(this.intercept||r.id===71&&!this.done('stomach'))return this.tell(T('POL4 locked the airlocks','ПОЛ4 запер шлюзы'));
     if(!dest)return this.tell(r.id===29?this.floorText():T('No exit here','Здесь нет выхода'),1);
-    if((this.foes.length||this.pack.length)&&(dir>0||r.id===71&&dir<0))return this.tell(T('Clear the area','Зачисти территорию'));
+    if(r.targets&&dir>0&&this.targets.some(t=>t.hp))return this.tell(T('Destroy the overhead nests','Уничтожь гнёзда под потолком'));
+    if(!r.targets&&(this.foes.length||this.pack.length)&&(dir>0||r.id===71&&dir<0))return this.tell(T('Clear the area','Зачисти территорию'));
     if(dir>0){
       if(r.device==='pressure'&&p.form!==3)return this.tell(T('Switch to Tank','Прими форму Танка'));
       if(r.item&&!this.has(r.item))return this.tell(T('Collect the cartridge','Подбери картридж'));
@@ -428,10 +490,10 @@ class Kronox {
     if(dest===29)s.floor=r.id===28||r.id===30?1:r.id===50?2:r.id===53?4:r.id===64?3:r.id===72?-1:0;
     if(s.training&&dest===6)return this.panel(T('Training complete','Тренировка пройдена'),T('Ready for Kronox?','Готов к Кроноксу?'),[[T('Start','Начать'),'restart'],[T('Main menu','В меню'),'home']],'end');
     this.enter(dest,dir>0?46:954);
-    if(dest===29&&r.id!==28&&r.id!==71)this.relocate();
+    if((r.id===25&&dest===26)||(dest===29&&r.id!==28&&r.id!==71))this.relocate();
     if(r.id===29&&dir===1&&s.floor>=0&&!this.done('stomach')&&this.patrol()===s.floor){
       this.intercept=true;this.pack=['POL4'];this.foes=[];this.spawn();
-      Object.assign(this.foes[0],{x:938,dir:-1});
+      p.x=KX(30);p.y=KGround(this.room,p.x);p.dir=1;
       this.tell(T('POL4 has locked all entrances','ПОЛ4 перекрыл все входы'),4)
     }
   }
@@ -445,7 +507,11 @@ class Kronox {
     if(k==='bubble')return T('Turbo Mutant • approach AROD-7 →','Турбомутант • к АРОД-7 →');
     if(k==='arod'&&this.done(k))return T('Take the throne • E','Займи трон • E');
     if(this.helmet)return T('Dino is stuck • change form with 1 or 3','Дино застрял • смени форму клавишей 1 или 3');
-    if(this.podX)return T('Collect the capsule','Подбери капсулу');
+    if(r.id===107&&this.done('cap'))return T('Visor clear →','Обзор свободен →');
+    if(this.jupiter)return T('Recover Jupiter Alpha','Забери «Юпитер Альфа»');
+    if(r.targets)return this.targets.some(t=>t.hp)?
+      T('Destroy the nests • Tank • Shift + ↑ or ↗','Разбей гнёзда • Танк • Shift + ↑ или ↗'):
+      T('Passage open →','Проход открыт →');
     if(this.drone?.returning&&this.drone.blind)return T('Retrace the pipe to the left entrance','Вернись через трубу к левому входу');
     if(this.drone?.returning)return T('Dock with Dino • below the neck','Вернись к Дино • под шею');
     if(this.drone?.task&&!this.drone.blind)return T('Fly into the upper left sensor','Коснись датчика слева вверху');
@@ -530,7 +596,7 @@ class Kronox {
     if(d==='master'){
       const switches=[T('Teleporters','Телепорты'),T('Stomach room','Зал-желудок'),'Spot','Temposo'];
       const next=[...s.systems];
-      const show=()=>panel(T('Connect the return pads and open the stomach airlock. Apply to leave.','Подключи порталы возврата и открой шлюз зала-желудка. Подтверди настройки перед выходом.'),
+      const show=()=>panel(T('Spot controls the lights here and at the return pad. Temposo slows the simulation to 60%.','Spot управляет светом здесь и у телепорта. Temposo снижает скорость игры до 60%.'),
         [...switches.map((label,i)=>[label+'   '+(next[i]?T('ON','ВКЛ'):T('OFF','ВЫКЛ')),()=>{next[i]=!next[i];show();this.menu.cursor=i}]),
         [T('Apply and exit','Применить и выйти'),()=>{s.systems=next;this.flag('master');this.tell(next[1]?T('Stomach airlock • 0 ←','Шлюз зала-желудка • 0 ←'):T('Airlock closed','Шлюз закрыт'))}]]);
       return show()
@@ -598,7 +664,7 @@ class Kronox {
     for(let i=order.length-1;i>0;i--){const j=this.nextRandom(i+1);[order[i],order[j]]=[order[j],order[i]]}
     const tick=FRAME*(this.has(99)?4:1);
     this.mode={type:'final',order,index:0,remain:28*tick,tick,pause:4*FRAME+3*tick};
-    this.until=0;this.p.recharge=0;this.p.dir=1
+    this.until=0;this.p.dir=1
   }
   orderText(){
     const m=this.mode,key=m.order[m.index],names={
@@ -633,7 +699,6 @@ class Kronox {
   scout(){
     const r=this.room,p=this.p;
     if(p.form!==2||!this.has(5))return this.tell(T('Dino requires Z5 from Kafka','Дино нужен Z5 из терминала Кафка'));
-    if(r.id===71&&!this.has(6))return this.tell(T('Pass the exam on floor 3 for Z6','Получи Z6 на экзамене на этаже 3'));
     if(r.id===115)return this.tell(T('Cyberstyx refuses to face the double.','Киберстикс боится двойника.'));
     if(p.lock>0||p.air||this.helmet||this.podX)return;
     if(this.mode?.type==='final'){
@@ -641,14 +706,14 @@ class Kronox {
       this.drone={x:p.x-p.dir*87,y:p.y-69,life:24,buzz:0};
       this.keys.clear();return
     }
-    if(r.id===71&&!this.done('stomach')&&!p.guard)return this.tell(T('Dino • Raise the Globos shield with S before launching','Дино • Перед стартом включи щит «Глобос» клавишей S'));
-    const task=r.droneId?!this.has(r.item):['stomach','blind'].includes(r.device)&&!this.done(r.device);
+    const task=r.id===107?!this.done('cap'):r.droneId?!this.has(r.item):['stomach','blind'].includes(r.device)&&!this.done(r.device);
     const trap=r.id===71,duct=r.id===106;
     if(task&&r.launch&&(p.x<KX(r.launch[0])||p.x>KX(r.launch[1])))return this.tell(T('Wrong position • stand below the hopper','Неверная позиция • встань под раздатчиком'));
     if(task&&duct&&p.x>KX(104))return this.tell(T('Launch to the left of the pipe','Запускай слева от трубы'));
     const target=trap?[KX(16),KZ(137)]:duct?[KX(262),KZ(143)]:[KX(16),KZ(143)];
     this.drone={x:duct?KX(38):p.x,y:duct?KZ(44):p.y-64,blind:task&&duct,task,target,life:this.has(6)?35:24,buzz:0};
     this.keys.clear();this.until=0;sound.play('switch')
+    if(trap&&task&&!p.guard)this.tell(T('Dino is exposed • Recall with V and raise Z6 with S','Дино без защиты • Верни разведчика клавишей V и включи Z6 клавишей S'));
   }
   droneStep(dt){
     const d=this.drone,[x,y]=this.vector(),r=this.room;
@@ -663,8 +728,6 @@ class Kronox {
       if(this.has(64))this.tell(blocked,.24)
     }
     if(d.task&&r.id===71){
-      // Globos stays on while the link to the scout is live.
-      this.p.guard=Math.max(this.p.guard,1.6);
       for(const s of this.shots)if(!s.owner&&Math.hypot(s.x-d.x,s.y-d.y)<28){
         s.life=0;d.life-=2;this.burst(d.x,d.y,'#feb651',6)
       }
@@ -697,6 +760,25 @@ class Kronox {
     for(let e of this.foes)if(Math.hypot(e.x-d.x,e.y-d.y)<64&&e.type!=='POL4')e.freeze=1.5;
     d.life-=1;this.burst(d.x,d.y,'#69ecff',9);sound.play('pulse')
   }
+  // Z35 only interrupts a walking cyborg. Test once per two gameplay frames.
+  hiccupStep(dt,dir){
+    const p=this.p;
+    if(!this.has(35)||p.form!==1||p.air||p.morph>0||p.attack>0){
+      p.hiccup=p.strideTime=0;return false
+    }
+    if(p.hiccup>0){
+      p.hiccup=Math.max(0,p.hiccup-dt);
+      if(p.hiccup<1e-8)p.hiccup=0;
+      return true
+    }
+    if(!dir){p.strideTime=0;return false}
+    p.strideTime+=dt;
+    if(p.strideTime>=2*FRAME-1e-8){
+      p.strideTime-=2*FRAME;
+      if(!this.patrolRandom(10))p.hiccup=6*FRAME
+    }
+    return false
+  }
   move(dt){
     const p=this.p,r=this.room;
     if(p.swing){
@@ -726,35 +808,48 @@ class Kronox {
     const twin=this.mirror();
     if(twin&&twin.boot!=null&&!twin.online){p.move=0;return}
     let dir=this.pressed('shift','attack')||p.stun>0||p.morph>0||p.attack>0||this.helmet||this.drone?0:dx;
-    const v=[0,260,289,171][p.form]*(r.mud?(this.has(41)?.96:.66):1)*(this.has(99)?1.23:1);
+    if(this.hiccupStep(dt,dir))dir=0;
+    if(dir)p.guard=0;
+    const v=KX(p.form===3?2:4)/FRAME*(this.has(99)?1.23:1);
     if(dir&&!p.air)p.dir=dir;
     const moving=this.ferry(),ride=r.platform&&!p.air&&Math.abs(p.x-this.platformX)<52&&Math.abs(was-KZ(21))<2;
     if(ride)p.x+=moving-this.platformX;
     this.platformX=moving;
     if(p.air){
-      if(dir)p.vx=dir*Math.max(Math.abs(p.vx),v);
-      p.x+=p.vx*dt;p.vy+=1450*dt;p.y+=dt*p.vy;
+      if(p.arc){
+        const a=p.arc,[x,z]=jumpAt(a.frame);
+        a.frame=Math.min(8,a.frame+dt/FRAME);
+        const [u,h]=jumpAt(a.frame);
+        p.x+=(u-x)*a.dir;p.y=a.start-h;
+        p.vy=a.frame<=2?-1:(z-h)/dt;
+        p.vx=a.dir*v;
+        if(a.frame>=8){p.arc=null;if(support(r,p.x)===625)p.vx=0}
+      }else{
+        if(dir&&p.vx)p.vx=dir*Math.max(Math.abs(p.vx),v);
+        p.x+=p.vx*dt;p.vy+=1450*dt;p.y+=dt*p.vy
+      }
       if(r.id===54&&p.x>=KX(124)&&p.x<=KX(185)&&p.y>300&&p.vy>0){
-        this.flag('boots');p.jet=true;p.vy=-88;this.until=0;sound.play('get');return
+        this.flag('boots');p.arc=null;p.jet=true;p.vy=-88;this.until=0;sound.play('get');return
       }
     }else{
       p.x+=dir*v*dt;
-      if(dir)p.walk+=dt*v*.05
     }
     p.move=dir;
-    let surface=KGround(r,clamp(p.x,0,999));
+    let surface=support(r,p.x);
     if(p.y>surface+19&&was>surface+19){
-      p.x=before;surface=KGround(r,before);
+      p.x=before;surface=support(r,before);
       if(!p.air)this.tell(r.id===82?T('Use the spring • E','Используй пружину • E'):T('Jump or use the grapple','Прыгни или используй трос'),.32)
     }
     if(this.underRoof(p.x,Math.min(surface,p.y),p.form)){
       if(this.underRoof(p.x,was,p.form)&&!this.underRoof(before,was,p.form)){
-        p.x=before;surface=KGround(r,before);this.tell(T('Low clearance • Tank','Низкий проход • Танк'),.35)
+        p.x=before;surface=support(r,before);this.tell(T('Low clearance • Tank','Низкий проход • Танк'),.35)
+      }else if(p.arc){
+        for(const [l,b,y] of r.ledges)if(p.x+KX(6)>=l&&p.x-KX(6)<b)p.y=Math.max(p.y,y+62*2.2)
       }else if(p.vy<0){p.y=was;p.vy=0}
     }
     if(r.platform&&Math.abs(p.x-moving)<52&&was<=KZ(21)+3)surface=KZ(21);
     if(surface===625&&!p.air&&r.holes.some(([l,b])=>p.x>l&&p.x<b&&b-l<20))surface=was;
-    if(p.y>=surface&&p.vy>=0){p.y=surface;p.vy=0;p.air=false}
+    if(p.y>=surface&&p.vy>=0){p.y=surface;p.vy=0;p.air=false;p.arc=null}
     else if(p.y<surface&&!p.air&&surface-was<=19){p.y=surface}
     else if(p.y<surface&&!p.air){p.air=true;p.vx=v*dir;p.vy=0}
     if(r.id===34&&p.x<KX(95)&&dir<0){this.vertical('down');if(this.room===r){p.x=KX(95);p.y=KZ(61);p.air=false}return}
@@ -774,34 +869,127 @@ class Kronox {
         this.damage(type==='press'?41:20)
       }
     }
-    if(r.item&&!r.droneId&&Math.abs(r.x-p.x)<55&&!this.has(r.item)&&(r.suspended?p.y<319:p.y>221))this.acquire(r.item);
-    if(this.podX&&!p.morph&&Math.abs(p.x-this.podX)<26){this.podX=null;this.acquire(8)}
-    if(r.drop&&this.dropX&&!this.has(r.drop)&&Math.abs(p.x-this.dropX)<66)this.acquire(r.drop);
+    if(r.item&&!r.droneId&&this.touches(r.x,r.suspended?236:KGround(r,r.x)-21,24,24)&&!this.has(r.item))this.acquire(r.item);
+    if(this.jupiter){
+      const j=this.jupiter;
+      if(j.age!=null){
+        j.age+=dt;
+        const n=Math.max(0,j.age/FRAME-4);
+        j.y=KZ(Math.max(25,103-n*(n+6)))
+      }
+      if(this.touches(j.x,j.y,KX(12),11)){this.jupiter=null;this.acquire(8)}
+    }
+    if(r.drop&&this.dropX&&!this.has(r.drop)&&this.touches(this.dropX,KGround(r,this.dropX)-18,30,18))this.acquire(r.drop);
     if(r.id===25&&!this.done('seal'))p.x=Math.min(KX(260),p.x);
     if(twin)p.x=clamp(p.x,twin.online?KX(64):16,KX(256));
     if(r.id===118&&this.foes.length)p.x=Math.min(500,p.x);
+    if(r.id===125&&this.foes.length)p.x=Math.min(KX(p.form===3?172:168),p.x);
     if(this.mode?.type==='final'){
       p.x=clamp(p.x,32,580);
       if(this.mode.remain< -1.65)this.lose()
     }
     if(r.id===108&&!this.done('bulkhead'))p.x=Math.min(KX(252),p.x);
     if(r.id===106&&!this.done('blind'))p.x=Math.min(KX(166),p.x);
-    if(r.id===71&&!this.done('stomach'))p.x=Math.max(785,p.x);
+    if(r.id===71&&!this.done('stomach'))p.x=Math.max(KX(234),p.x);
     if(r.device==='pressure'&&(!this.done('pressure')||p.form!==3)){
       if(p.x>=719&&p.x<=880)p.x=p.x<800?718:881
     }
+    const travel=!p.air&&dir&&!ride?(p.x-before)*p.dir:0;
+    p.odometer+=travel;p.walk+=Math.abs(travel)*.05;
+    p.stride=Math.abs(travel)>.0001?1:Math.max(0,p.stride-9*dt);
     if(p.x<=16||p.x>=984){
       const side=p.x<500?-1:1;p.x=clamp(p.x,16,984);
       if(!p.air&&dir===side)this.exit(side)
     }
   }
+  ghostStep(e,n){
+    const p=this.p;
+    e.phased??=true;
+    if(n===e.appear){
+      e.phased=false;
+      e.vanish=n+(e.close?10:20+4*this.nextRandom(5));
+      e.next=e.vanish+10
+    }
+    if(n===e.vanish)e.phased=true;
+    if(!e.phased){
+      if(e.close?n===e.appear+2:(n-e.appear)%2===0){
+        e.x+=KX(this.nextRandom(3)-1);e.altitude-=2.2*(this.nextRandom(3)-1)
+      }
+      if(n===e.impact){
+        const strike=e.high?this.touches(e.x+e.punchDir*KX(11.5),e.altitude-2.2*6,KX(4.5),2.2*2):
+          this.touches(e.x+e.punchDir*KX(9.5),e.altitude+2.2*7.5,KX(5.5),2.2*3.5);
+        if(strike)this.damage(3,true)
+      }
+    }
+    if(n<(e.next??4))return;
+    e.next=n+2;
+    const r=e.retry?4:this.nextRandom(20);
+    if(r>=10)return;
+    e.close=r<4;
+    if(e.close){
+      e.high=r<2;e.punchDir=this.nextRandom(2)?1:-1;
+      const dx=-10*e.punchDir+this.nextRandom(12);
+      const dz=r<2?35+this.nextRandom(14):41+this.nextRandom(23);
+      e.x=p.x+KX(dx);e.altitude=p.y-2.2*dz;e.impact=n+12
+    }else{
+      e.x=KX(30+this.nextRandom(260));e.altitude=KZ(50+this.nextRandom(90));
+      e.retry=Math.abs(p.x-e.x)<=KX(40)&&e.altitude>=p.y-2.2*82;
+      if(e.retry)return
+    }
+    e.appear=n+(e.close?6:8);e.next=e.appear
+  }
+  patrolStep(e,n){
+    const d=e.dir=this.intercept?-1:1,z=this.room.id===53?22:17;
+    if(e.fall!=null){
+      const t=n-e.fall;
+      if(t>=15){
+        e.hp=0;this.flag('stomach');this.run.score+=e.rank;this.shots=[];
+        this.burst(e.x,409,'#ffaa55',42);sound.play('win')
+      }else if(t>=5){
+        const height=[5,-15,-43,-79,-123][Math.floor((t-5)/2)];
+        e.y=KZ(17)-64+(17-height)*2.2
+      }
+      return
+    }
+    e.y=KZ(z)-64;
+    // A blocked stride uses one slot. A complete stride uses four.
+    e.next??=4;
+    if(n<4||(n-4)%3)return;
+    if(n>=e.next){
+      if(e.volley){
+        e.rounds??=1+this.patrolRandom(3);
+        this.shots.push({x:e.x+d*KX(50),y:KZ(z+50),vx:d*KX(22)/FRAME,vy:4.4/FRAME,
+          hit:103,life:2,owner:false,pol4:true});
+        sound.play('pulse');
+        if(--e.rounds)e.next=n+6;
+        else{e.next=n+12;e.volley=false;e.rounds=null}
+      }else{
+        if(!e.footsteps){
+          if(!e.steps)e.steps=1+this.patrolRandom(3);
+          e.steps--;
+          if(this.patrolRandom(2)){
+            if((this.p.x-e.x)*d>=KX(110))e.footsteps=[13,21,4,16]
+          }else if(d===1?e.x>=KX(90):e.x<=KX(260))e.footsteps=[-16,-4,-21,-13]
+        }
+        if(e.footsteps){
+          e.x+=d*KX(e.footsteps.shift());
+          if(!e.footsteps.length)e.footsteps=null
+        }
+        e.next=n+3;
+        if(!e.footsteps&&!e.steps){e.volley=true;e.next+=6}
+      }
+    }
+    // Floor ends at 143 and resumes at 184. The foot sensor extends six pixels.
+    if(this.pit&&e.x>=KX(150)&&e.x<=KX(177))e.fall=n
+  }
   bossStep(e){
-    const p=this.p,n=Math.floor(e.clock/FRAME);
+    const p=this.p,n=Math.floor(e.clock/FRAME+1e-8);
     if(n===e.frame)return;
     e.frame=n;
-    const fire=(speed,hit,angle=0,x=e.x,y=e.y)=>{
-      const a=Math.atan2(p.y-73-y,p.x-x)+angle;
-      this.shots.push({x,y,vx:speed*Math.cos(a),vy:speed*Math.sin(a),hit,life:5,owner:false});sound.play('pulse')
+    const zone=(l,r,b,t)=>this.touches(KX((l+r)/2),KZ((b+t)/2),KX((r-l)/2),1.1*(t-b));
+    const shot=(x,z,speed,hit,accel=0,delay=0)=>{
+      this.shots.push({x:KX(x),y:KZ(z),vx:-KX(speed)/FRAME,vy:0,hit,life:3,owner:false,
+        timed:true,speed,accel,delay,source:e.type,startX:KX(x),phase:e.clock-n*FRAME});sound.play('pulse')
     };
     if(e.type==='Double'&&e.boot!=null){
       e.phase=Math.floor((e.clock-e.boot)/FRAME);
@@ -815,88 +1003,97 @@ class Kronox {
         }
         sound.play('break')
       }
+    }else if(e.type==='Blacky'){
+      if(n<(e.next??13))return;
+      if(this.nextRandom(5)&&n!==13)e.next=n+3;
+      else{shot(246,35,4,10,5,4);e.next=n+18}
+    }else if(e.type==='Robodroop'){
+      const low=zone(133,174,71,77)||zone(174,197,78,85);
+      const high=zone(174,190,90,96)||zone(189,210,95,102);
+      if(n===e.impact&&(e.pattern===1?low:high))this.damage(e.pattern===1?20:1,true);
+      if(n<(e.next??4))return;
+      if(!this.nextRandom(6)&&low&&!high){e.pattern=1;e.impact=n+12;e.next=n+16}
+      else if(!this.nextRandom(6)&&high){e.pattern=2;e.impact=n+6;e.next=n+10}
+      else{
+        e.pattern=0;
+        e.next=n+(!this.nextRandom(15)?6:!this.nextRandom(15)&&!low?16:2)
+      }
+    }else if(e.type==='Vopapiersvp'){
+      const close=zone(78,130,38,50);
+      if(n===e.impact&&close)this.damage(1,true);
+      if(n<(e.next??6))return;
+      if(e.chain){
+        if(this.nextRandom(2)){e.chain=false;e.next=n+6}
+        else{e.impact=n+3;e.next=n+6}
+      }else if(close&&!this.nextRandom(5)){
+        e.chain=true;e.impact=n+6;e.next=n+9
+      }else e.next=n+3
     }else if(e.type==='Sauron7'){
-      if(e.open>0){
-        if(e.open===14)fire(390,19);
-        if(!--e.open)e.wait=26+2*this.nextRandom(4)
-      }else if(p.x>=KX(84)&&p.x<=KX(131)){
-        if((e.wait??=12)<=0)e.open=24;
-        else e.wait--
-      }else e.wait=12
+      const close=zone(90,124,36,46);
+      if(e.open>0)e.open--;
+      if(n===e.impact&&close)this.damage(3,true);
+      if(n<(e.next??6))return;
+      if(close&&!this.nextRandom(10)){
+        const raised=this.nextRandom(2);
+        e.open=raised?24:0;e.impact=n+(raised?22:12);e.next=e.impact+4
+      }else e.next=n+2
     }else if(e.type==='AK48'){
-      e.rounds??=8;e.next??=1;
       if(e.reload>0)e.reload--;
-      if(n>=e.next){
-        fire(KX(15)/FRAME,9,0,KX(132),KZ(48));e.next=n+3;
-        if(!--e.rounds){
-          e.rounds=3+this.nextRandom(10);e.reload=13+2*this.nextRandom(6);e.next=n+e.reload
-        }
+      if(n<(e.next??6))return;
+      if(e.rounds===0){
+        e.reload=p.x<KX(74)?10+2*this.nextRandom(6):32;e.next=n+e.reload;e.rounds=null
+      }else{
+        e.rounds??=3+this.nextRandom(10);
+        shot(132,48,15,1);e.rounds--;e.next=n+3
       }
     }else if(e.type==='Termitator'){
+      const beam=zone(157,182,51,62),claw=zone(122,150,51,66)||zone(134,167,66,81);
       if(e.closed>0)e.closed--;
-      if(n>=(e.next??154)){
-        e.closed=9;e.next=n+30+this.nextRandom(39)
+      if(e.pattern===0&&(n===e.impact||n===e.impact+2)&&claw)this.damage(4,true);
+      if(e.pattern===4&&n===e.impact&&beam)this.damage(3,true);
+      if(n>=(e.next??8)){
+        e.pattern=!this.nextRandom(3)&&beam?4:!this.nextRandom(5)&&claw?0:this.nextRandom(20);
+        e.next=n+([18,20,20,13,19][e.pattern]??4);
+        if(e.pattern===3)e.closed=9;
+        e.impact=e.pattern===0?n+8:e.pattern===4?n+6:null
       }
-      if(n>=(e.volley??40)){
-        fire(323,12,0,e.x,e.y-32);e.volley=n+18+this.nextRandom(53)
+      // Both gun mounts run independently of the central attack cycle.
+      if(n>=4&&n%4===0){
+        if(!this.nextRandom(20))shot(208,54,9,5,2);
+        if(!this.nextRandom(20))shot(193,33,9,5,2)
       }
     }else if(e.type==='Gosby'){
-      e.next??=6;
-      if(n===0){e.x=KX(315);e.altitude=KZ(60)}
-      if(n>=e.next){
-        e.phased=!e.phased;
-        if(e.phased)e.next=n+16+2*this.nextRandom(6);
-        else{
-          e.x=KX(23+this.nextRandom(293));e.altitude=KZ(45+this.nextRandom(88));
-          e.next=n+10+2*this.nextRandom(14);
-          if(Math.abs(e.x-p.x)<235)fire(270,12)
-        }
-      }
+      this.ghostStep(e,n)
     }else if(e.type==='Boozl'){
-      if(n%10===6)fire(521,11,0,KX(141),KZ(61))
+      if(n>=10&&n%10===0)shot(141,61,20,4)
     }else if(e.type==='Skudar'){
-      if(n%24===0||n%24===19)fire(655,20,0,KX(226),KZ(48))
-    }else if(e.type==='POL4'){
-      if(this.intercept){
-        e.x=KX(309-Math.min(80,n*2));
-        if(n===6||n===12)fire(569,55,0,e.x-65,KZ(67));
-        if(n>41)this.lose();
-        return
-      }
-      // The airlock switch opens a pit. It only catches POL4 on a crossing.
-      if(e.fall!=null){
-        if(n-e.fall>=15){
-          e.hp=0;this.flag('stomach');this.run.score+=e.rank;this.shots=[];
-          this.burst(e.x,409,'#ffaa55',42);sound.play('win')
-        }
-        return
-      }
-      const track=[60,73,94,98,114,127,148,152,168,181,202,206,222];
-      e.at??=0;e.step??=1;e.next??=24;e.volley??=6;e.rounds??=2;
-      if(n>=e.next){
-        e.at+=e.step;
-        const stop=e.at===0||e.at===12||e.at===4&&(e.step<0||n===33);
-        if(stop){
-          if(e.at===0||e.at===12)e.step*=-1;
-          else if(e.step<0)e.step=this.nextRandom(2)?1:-1;
-          e.rounds=n===33?2:1+this.nextRandom(2);e.volley=n+9;e.next=n+15+e.rounds*6
-        }else e.next+=3
-      }
-      e.x=KX(track[e.at]);
-      if(this.pit&&(e.at===7||e.at===8)){e.fall=n;return}
-      if(e.rounds&&n>=e.volley){
-        fire(569,55,0,e.x+KX(50),KZ(67));e.rounds--;e.volley+=6
-      }
-    }
+      if(n<(e.next??9))return;
+      if(!this.nextRandom(4)||n===9){
+        shot(226,48,4,101,5,4);e.next=n+(p.x<KX(159)?18:66)
+      }else e.next=n+(p.x<KX(159)?3:51)
+    }else if(e.type==='POL4')this.patrolStep(e,n)
   }
   enemy(e,dt){
     const p=this.p;
     e.flash=Math.max(0,e.flash-dt);e.freeze-=dt;if(e.freeze>0)return;
-    e.clock+=dt;let k=e.clock,face=Math.sign(p.x-e.x)||1;e.dir=face;
+    e.clock+=dt;let k=e.clock,face=Math.sign(p.x-e.x)||1;
+    if(e.type!=='POL4')e.dir=face;
     const ranged=e.staticGun||['AK48','Harp','Rolo','Blinzx','Sauron7','Skudar','Grouch','Robodroop','Gosby'].includes(e.type);
     let dist=Math.abs(p.x-e.x);
     const name=e.type;
+    const timed=['Blacky','Robodroop','Vopapiersvp','Sauron7','Termitator','AK48','Boozl','Skudar','Gosby'].includes(name);
     this.bossStep(e);
+    if(name==='Buzzy'){
+      // Five columns every other frame. The swarm tracks the exposed head.
+      const aim=p.x+(p.form===2?p.dir*KX(21):0);
+      e.x+=clamp(aim-e.x,-KX(2.5)*dt/FRAME,KX(2.5)*dt/FRAME);
+      const height=p.y-51.5*2.2;
+      e.y+=clamp(height-e.y,-dt*1.1/FRAME,dt*1.1/FRAME);
+      if(e.hp>0&&!p.guard&&!p.inv&&this.touches(e.x-KX(.5),e.y,KX(20.5),8.8)){
+        this.damage(3);p.inv=10*FRAME
+      }
+      return
+    }
     if(name==='Djabame'){
       // A squat, a long leap and a pause on landing.
       const phase=(k%3.4)/3.4,flight=clamp((phase-.19)/.51,0,1);
@@ -944,8 +1141,6 @@ class Kronox {
     }else if(e.type==='Double'){
       e.form=p.form;e.x=1000-p.x;e.y=p.y-65;e.dir=-p.dir;
       e.attack=Math.max(0,(e.attack||0)-dt);
-    }else if(name==='POL4'){
-      if(e.fall!=null)e.y=KZ(17)-64+2.2*(e.frame-e.fall)*(e.frame-e.fall+4)*.94
     }else if(e.type==='Gosby'){
       e.y=e.altitude??KZ(60)
     }else if(e.type==='Termitator'){
@@ -958,22 +1153,52 @@ class Kronox {
       if(e.type==='Khoelmos'){speed=k%3.8<.7?318:58;e.y=KFLOOR-57-59*Math.max(0,Math.sin(4*k))}
       e.x=clamp(e.x+face*dt*speed*(dist>(ranged?282:53)?1:0),42,958);
     }
-    if(ranged&&!e.phased&&!['POL4','Sauron7','Termitator','AK48','Boozl','Skudar','Gosby'].includes(name)&&!(name==='Vopapiersvp'&&dist>220)&&(e.fire-=dt)<=0){
+    if(ranged&&!timed&&name!=='POL4'&&(e.fire-=dt)<=0){
       const angle=name==='Blinzx'?Math.PI/2:Math.atan2(p.y-74-e.y,p.x-e.x),speed=(e.rank>=150?284:207)+this.run.level*16;
-      const spread=e.type==='Termitator'?[-.28,0,.28]:e.type==='Grouch'||e.type==='Skudar'?[-.13,.13]:[0];
+      const spread=name==='Grouch'?[-.13,.13]:[0];
       for(const a of spread)this.shots.push({x:e.x,y:e.y,vx:speed*Math.cos(angle+a),vy:speed*Math.sin(angle+a),hit:e.rank>=160?13:7,life:5,owner:false});
-      e.fire=(name==='Blinzx'?.47:name==='Blacky'?.63:name==='AK48'?.32:1.85)-.08*(this.run.level-1);sound.play('pulse')
+      e.fire=(name==='Blinzx'?.47:1.85)-.08*(this.run.level-1);sound.play('pulse')
     }
     if(!e.aerial&&['Harp','Chic','Grouch','Carryl','Djabame','Gromx','Gromalin','Razor','Zlorus','Zombie'].includes(name)){
       const surface=KGround(this.room,clamp(e.x,0,999));if(surface<500)e.y+=surface-KFLOOR
     }
-    if(e.type!=='Double'&&!e.phased&&!e.buried&&Math.abs(e.x-p.x)<68&&Math.abs(e.y-(p.y-70))<107&&e.clock>.5)this.damage(e.rank>=150?15:7)
+    if(!timed&&name!=='POL4'&&e.type!=='Double'&&!e.phased&&!e.buried&&this.touches(e.x,e.y,e.aerial?24:33,e.aerial?22:36)&&e.clock>.5)this.damage(e.rank>=150?15:7)
+  }
+  timedShot(b,dt){
+    // A collision probe runs once per animation frame. Interpolate only its artwork.
+    b.elapsed=b.elapsed==null?b.phase:b.elapsed+dt;
+    const t=b.elapsed/FRAME,i=Math.floor(t+1e-8);
+    const distance=f=>{
+      const a=Math.max(0,f-Math.max(0,b.delay-1)),k=Math.floor(a);
+      return b.speed*f+b.accel*k*(a-(k+1)*.5)
+    };
+    b.x=b.startX-KX(distance(t));b.life-=dt;
+    if(i===b.checked)return;
+    b.checked=i;
+    const gun=b.source==='Termitator';
+    if(i<(gun?3:2))return;
+    // The central mounts test after moving. The other guns test before moving.
+    const x=b.startX-KX(distance(gun?i:i-1));
+    let box;
+    switch(b.source){
+      case 'AK48':box=[-5,5,-1,0];break;
+      case 'Boozl':box=[-9,10,-6,6];break;
+      case 'Termitator':box=[-8,31,-1,1];break;
+      case 'Blacky':box=i<6?[-17,-12,-2,2]:[-11,33,-2,2];break;
+      case 'Skudar':box=i<6?[-15,-10,-2,2]:[-15,29,-2,2];break
+    }
+    const [l,r,z,h]=box;
+    if(this.touches(x+KX((l+r)*.5),b.y-1.1*(z+h),KX((r-l)*.5),1.1*(h-z))){
+      this.damage(b.hit,true);b.life=0
+    }
   }
   update(dt){
     if(this.menu||this.command)return;
     const p=this.p;
-    this.age+=dt;this.time+=dt;this.run.playTime+=dt;this.edgeWait-=dt;
-    for(let k of ['morph','lock','stun','attack','inv','guard','recharge','hook'])p[k]=Math.max(0,(p[k]||0)-dt);
+    this.run.playTime+=dt;
+    if(this.run.systems[3])dt*=3/5;
+    this.age+=dt;this.time+=dt;this.edgeWait-=dt;
+    for(let k of ['morph','lock','stun','attack','inv','hook'])p[k]=Math.max(0,(p[k]||0)-dt);
     if(this.mode?.type==='final'&&!this.drone)this.orderStep(dt);
     if(this.bubble){
       const b=this.bubble;
@@ -993,14 +1218,54 @@ class Kronox {
     if(this.drone)this.droneStep(dt);
     else if(!p.jet&&this.pressed('attack','shift')&&!p.air&&!p.morph&&!p.charging)this.directional();
     if(this.menu)return;
+    p.y+=p.hiccupLift;p.hiccupLift=0;
     this.move(dt);
+    if(p.hiccup>2*FRAME+1e-8&&p.hiccup<=4*FRAME+1e-8){
+      p.hiccupLift=6*2.2;p.y-=p.hiccupLift
+    }
     if(this.menu)return;
-    for(const e of this.foes)this.enemy(e,dt);
+    if(p.discharge>0&&(p.discharge-=dt)<=1e-8){
+      p.discharge=0;
+      const boss=this.foes.find(e=>e.type==='Skudar');
+      if(boss&&p.x>=KX(159)&&p.x<=KX(172))this.strike(boss,'jupiter',boss.hp);
+      else this.tell(T('Move closer before charging Z8','Заряди Z8 ближе к боссу'))
+    }
+    for(const e of this.foes){
+      const x=e.x;this.enemy(e,dt);
+      const travel=(e.x-x)*e.dir;
+      e.odometer=(e.odometer||0)+travel;
+      e.stride=Math.abs(travel)>.0001?1:Math.max(0,(e.stride||0)-9*dt)
+    }
+    if(this.barrel&&this.time>=this.barrel.at){
+      this.shots.push(this.barrel);this.barrel=null
+    }
     for(const b of this.shots){
+      if(b.timed){this.timedShot(b,dt);continue}
       if(b.execution)b.vx=Math.max(-2100,b.vx-dt*1680);
       if(b.rocket)b.vx=Math.sign(b.vx)*Math.min(1250,Math.abs(b.vx)+dt*1740);
       b.x+=dt*b.vx;b.y+=dt*b.vy;b.life-=dt;
       if(b.owner){
+        const target=b.side==null?null:this.targets.find(t=>{
+          const [l,r,bottom,top]=t.bounds;
+          return t.hp>0&&b.x+KX(b.side<0?2:1)>=t.x+KX(l)&&b.x-KX(b.side>0?2:1)<=t.x+KX(r)
+            &&b.y+4.4>=t.y-2.2*top&&b.y-4.4<=t.y-2.2*bottom
+        });
+        if(target){
+          this.run.targets[target.key]=--target.hp;
+          this.burst(target.x,target.y,'#ff9842',target.hp?8:27);sound.play(target.hp?'tap':'break');
+          if(!target.hp){
+            this.run.score+=target.points;
+            if(target.loot&&!this.has(target.loot)){
+              this.run.jupiterDown=true;this.jupiter={x:target.x,y:target.y,age:0}
+            }
+            if(!this.targets.some(t=>t.hp)){
+              if(!this.run.cleared.includes(this.room.id))this.run.cleared.push(this.room.id);
+              this.pack=[];
+              this.tell(T('Passage open →','Проход открыт →'))
+            }
+          }
+          b.life=0;continue
+        }
         if(this.bubble&&!this.bubble.fall&&Math.hypot(this.bubble.x-b.x,this.bubble.y-b.y)<43){
           this.bubble.fall=1;b.life=0;this.burst(this.bubble.x,this.bubble.y,'#95fdfc',33);sound.play('break')
         }
@@ -1012,8 +1277,9 @@ class Kronox {
           this.flag('seal');this.burst(881,321,'#ffaa66',44);sound.play('break');b.life=0
         }
         for(const e of this.foes){
+          if(e.type==='Buzzy')continue;
           if(e.type==='Termitator'){
-            if(Math.abs(b.x-KX(229))<20&&Math.abs(b.y-KZ(100))<16){
+            if(b.x>=KX(225)&&b.x<=KX(233)&&b.y>=KZ(104)&&b.y<=KZ(97)){
               this.strike(e,b.kind,b.hit);b.life=0;break
             }
             continue
@@ -1022,15 +1288,20 @@ class Kronox {
             this.strike(e,b.kind,b.hit);b.life=0;break
           }
         }
-      }else if(Math.abs(p.x-b.x)<33&&b.y<=p.y&&b.y>=p.y-(p.form===3?112:150)){
+      }else if(this.touches(b.x,b.y,4,4)){
         if(b.rocket||b.execution)this.lose();else this.damage(b.hit);b.life=0
       }
     }
-    this.shots=this.shots.filter(b=>b.life>0&&b.x>-5&&b.x<1005&&b.y>0&&b.y<500);
+    this.shots=this.shots.filter(b=>b.life>0&&b.x>(b.timed?-310:-5)&&b.x<1005&&b.y>0&&b.y<500);
     for(const b of this.sparks){b.x+=b.dx*dt;b.y+=b.dy*dt;b.dy+=520*dt;b.life-=dt}
     this.sparks=this.sparks.filter(b=>b.life>0);
     const dead=this.foes.some(e=>e.hp<=0);this.foes=this.foes.filter(e=>e.hp>0);
-    if(dead&&!this.foes.length){
+    if(dead&&this.room.targets){
+      if(this.targets.some(t=>t.hp)){
+        // The original counts down a random delay every other frame.
+        this.pack=['Buzzy'];this.spawnWait=(17+2*this.nextRandom(128))*FRAME
+      }
+    }else if(dead&&!this.foes.length){
       if(this.pack.length)this.spawnWait=.61;
       else{if(!this.run.cleared.includes(this.room.id))this.run.cleared.push(this.room.id);this.tell(T('Sector clear','Сектор чист'),1)}
     }
