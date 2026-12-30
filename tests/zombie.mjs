@@ -46,3 +46,38 @@ for(const [id,expected] of reference){
   assert.equal(createHash('sha256').update(JSON.stringify(rows)).digest('hex'),expected,'room '+id);
 }
 console.log('Matched 92,302 DOS frames in 266 stationary encounters with Zombie and Cervax');
+
+// Moving Cyborg with Z41. Include the altitude of the furnace drop, every
+// active Zombie position, the pilot, score, draws and both room handoffs.
+for(const [room,x,hp,score,seed,last,keys,expected] of [
+  [73,6,55,3950,32269,242,
+    [[0,['left']],[12,['1']],[27,['shift','sw']],[164,['left']]],
+    '8c8ae97d5ad837b1bea181d4c7267ee8d1e80bb2d8f2df4403c5f1ce5b80e69e'],
+  [77,8,53,4100,4508,371,
+    [[0,['left']],[149,['shift','sw']],[323,['left']]],
+    '1973ef7d1874946d267729efa3d64f3f79f9b139f5e3fabe212d0d2fe05bce09']
+]){
+  const g=new Game(1,null,188),p=g.p;
+  Object.assign(g.run,{floor:-1,gear:[1,8,2,3,21,41,5,6],score,seed});
+  g.enter(room,KX(x));p.hp=hp;g.rolls.arriving=true;g.age=-.06;
+  const calls=[],rows=[],draw=g.nextRandom.bind(g);
+  g.nextRandom=limit=>{
+    const v=draw(limit);calls.push([limit,v]);return v
+  };
+  const tape=new Map(keys);
+  let held=[];
+  for(let n=0;n<=last;n++){
+    if(tape.has(n)){
+      for(const key of held)g.key(key,false);
+      held=tape.get(n);
+      for(const key of held)g.key(key,true)
+    }
+    for(let t=0;g.time<(n+1)*.06-1e-8;t++){assert(t<10);g.update(1/120)}
+    if(n<4)continue;
+    const foe=g.foes[0],off=g.rolls.crossing||g.rolls.arriving&&g.rolls.frame<4;
+    rows.push([n,g.room.id,off?null:p.x/KX(1),off?null:Math.round((436-p.y)/2.2),
+      p.hp,g.run.score,g.run.seed,calls.splice(0),foe?.hp&&foe.type==='Zombie'?foe.col:null])
+  }
+  assert.equal(createHash('sha256').update(JSON.stringify(rows)).digest('hex'),expected,'moving encounter from '+room);
+  console.log('Matched',rows.length,'DOS frames from',room,'to',g.room.id)
+}

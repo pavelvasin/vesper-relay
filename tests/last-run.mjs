@@ -150,6 +150,8 @@ for(const {start,seed,frames,turbo,hash,order,keys} of trials){
   const g=new Game();
   g.run.gear=[1,2,3,5,6,7,8,21,35,41,64,...(turbo?[99]:[])];
   g.enter(start,46);g.run.seed=seed;
+  // The 126 starting snapshots have an empty chamber, before the first input.
+  if(start===126)g.bubble=null;
   const digest=createHash('sha256'),signals=[];
   let held=[];
   for(let frame=1;frame<=frames;frame++){

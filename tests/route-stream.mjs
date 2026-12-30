@@ -55,6 +55,8 @@ function compare(){
     room=id;
     game.p.form=1;
     if(room!==1)game.enter(room,KX([3,4,5,12,16,17,18,22,23,25,27,32,40,47,66,69,73,78,93,98,102,39,42,65,50,51,56,57,79,89,103,109,129].includes(room)?6:room===128?8:32));
+    // This controlled entry to 126 has no active Z99 bubble in the reference.
+    if(room===126)game.bubble=null;
     for(frame=0;frame<=last;frame++){
       // Keep the reference pilot alive during unrestricted boss volleys.
       game.p.hp=200;

@@ -60,7 +60,7 @@ for(let i=0;i<12;i++){
  const d=g.drone;assert(d);
  const press=(key,pred)=>{g.key(key,true);let n=0;while(!pred()&&n++<600)run(g,1);g.key(key,false);assert(pred())};
  g.key('left',true);press('up',()=>d.y<=d.target[1]);press('left',()=>d.returning);
- assert(g.pit);press('down',()=>d.y>=d.target[1]);press('right',()=>!g.drone);assert(g.p.guard);
+ assert(g.pit);press('down',()=>d.y>=d.target[1]);press('right',()=>d.x>=d.target[0]);press('left',()=>!g.drone);assert(g.p.guard);
  run(g,9000);assert(g.done('stomach'));assert.equal(g.p.hp,100);
  g.exit(1);assert.equal(g.room.id,29)
 }

@@ -33,8 +33,8 @@ function shapeKronox(rooms){
   floor([74],13,232,71);floor([75],71,102,28,209,76);
   floor([76],76,37,19,95,50,136,77,206,6,256,95);floor([77],95,110,13);
   floor([80],13,136,43,208,13);
-  floor([82],13,119,38,168,13,216,102);
-  floor([83],102,137,13,202,39);floor([84],39);
+  floor([82],13,119,38,168,13,216,103);
+  floor([83],103,137,13,202,39);floor([84],39);
   floor([85],39,16,13,296,36);floor([86],36,58,13,186,36,266,13);
   floor([87],13,94,42);floor([88],42,243,13);
   floor([92,97],39,36,65,202,39);floor([101],39,68,65,234,39);
@@ -72,7 +72,7 @@ function shapeKronox(rooms){
   // The spring, the first pair of hydraulic controls and the launch zones are separate.
   rooms[82].x=KX(143);
   rooms[74].x=KX(96);rooms[107].x=KX(194);
-  rooms[74].launch=[69,144];rooms[107].launch=[182,206];
+  rooms[107].launch=[182,206];
   for(const [id,vents] of [[72,[143,235]],[77,[159,255]],[86,[95,159,287]]])
     rooms[id].risks=vents.map(x=>['fire',KX(x),18*.06,0]);
   rooms[91].x=KX(256);
@@ -117,7 +117,6 @@ const Atlas=(()=>{
   };
   const station=x=>({device:'alog',x});
   const beam=(x,period,offset=0)=>['beam',x,period,offset];
-  const press=(x,period,offset=0)=>['press',x,period,offset];
   const item=(num,x)=>({item:num,x});
   scene(1,'Landing site','Место высадки',{x:193});
   scene(129,'Amphibian bank','Заводь Джабамэ',{},'Djabame');
@@ -203,8 +202,8 @@ const Atlas=(()=>{
   scene(80,'Service hatch','Служебный люк',station(536));
   scene(81,'Blacky’s turret','Турель Блэки',{},'Blacky');
   scene(82,'Coil spring','Пружина',{device:'coil',x:357});
-  scene(83,'Piston hall','Поршневой зал',{risks:[press(498,2.8)]});
-  scene(84,'Condenser','Конденсатор',{risks:[press(665,3.6,.9)]});
+  scene(83,'Piston hall','Поршневой зал',{});
+  scene(84,'Compactor','Уплотнитель',{});
   scene(85,'Polyglot','Полиглот',{device:'words',x:691});
   scene(86,'Fire jets','Огненные форсунки',{});
   scene(87,'Manifold A','Коллектор А',{device:'branch'});

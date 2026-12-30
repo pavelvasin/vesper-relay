@@ -103,6 +103,35 @@ const KPaint=(()=>{
       glow(0,0,19,color,.33+.13*Math.cos(t*4))
     })
   }
+  function conveyor(r){
+    const q=g.rolls,branch=r.device==='branch',rise=r.id<92?43:66;
+    const [left,right,y]=branch?r.decks.find(a=>a[2]===KZ(rise)):[r.id===83?KX(202):0,r.id===85?KX(16):1000,KZ(40)];
+    const t=pref.calm?0:g.time*(q.track?.dir||1);
+    ctx.save();ctx.beginPath();ctx.rect(left,y-2,right-left,35);ctx.clip();
+    Terrain.strip(ctx,4,left,y,right,0,.51);
+    for(let x=left+13;x<right+26;x+=38){
+      local(x,y+13,()=>{prop('switch',0,0,29,29);cog(0,0,6,sea)},t*3.5)
+    }
+    for(let x=left-20+(t*104)%38;x<right+12;x+=38)line([x-4,y-1,x+11,y-1],ivory,2);
+    ctx.restore();
+    if(r.id===83){
+      prop('valve',left+8,y+17,64);
+      badge(left+104,y-88,'»  »  »',sea,89)
+    }else if(r.id===84){
+      const x=KX(150),lit=q.compress!=null&&q.frame<q.compress+32;
+      for(const i of [-1,1]){
+        rod(x+i*63,54,x+i*63,125,27);prop('valve',x+i*63,111,58)
+      }
+      prop('pad',x,146,221,97);
+      const c=lit?'#ff8d54':sea;
+      glow(x,182,68,c,lit?.84:.37);
+      if(lit){
+        const scan=(q.frame-q.compress)/32;
+        for(let i=0;i<5;i++)circle(x,192+(y-194)*((scan*2+i/5)%1),66,null,9,c,1.15);
+        Terrain.flare(ctx,x,y,109,c,.89,8)
+      }
+    }
+  }
   function objects(){
     let r=g.room,d=r.device,x=r.x,t=g.time;
     if(g.crossfire)for(const b of g.crossfire){
@@ -169,17 +198,18 @@ const KPaint=(()=>{
       Instruments.floating(ctx,8,x,y-16,t,48,'Z8',floor-y<42?floor:null)
     }
     if(r.platform){
-      Terrain.strip(ctx,4,g.platformX-34,KZ(21),g.platformX+34,313-g.platformX,.45);
-      for(const i of [-23,23])glow(g.platformX+i,KZ(21)+12,16,sea)
+      const y=g.platformY??KZ(21);
+      Terrain.strip(ctx,4,g.platformX-43,y,g.platformX+43,313-g.platformX,.45);
+      for(const i of [-23,23])glow(g.platformX+i,y+12,16,sea)
     }
     if(r.id===54&&!g.p.jet){
-      const x=KX(155),y=KZ(31)+5*Math.sin(t*2);
+      const x=KX(166),y=KZ(31)+5*Math.sin(t*2);
       Terrain.haze(ctx,x,y+41,68,11,sea,.45);
       prop('boots',x,y-5,99);
       for(const d of [-31,11])Terrain.flare(ctx,x+d,y+29,14,sea,.85,23);
       badge(x,y-67,'↑',sea,36)
     }
-    if(r.id===63)text(g.has(41)?'←':'→',926,354,36,sea);
+    if(r.id===63)text(!g.p.jet&&g.has(41)?'←':'→',926,354,36,sea);
     if(r.id===44){
       const x=KX(158),floor=KZ(3),lair=KX(216),z=KZ(38);
       const open=g.rolls.breached;
@@ -263,6 +293,26 @@ const KPaint=(()=>{
       if(r.suspended)rod(x,110,x,212,4);
       Instruments.floating(ctx,loot,u,r.suspended?236:floor-48,t,62,'Z'+loot,r.suspended?null:floor)
     }
+    if(r.id>=83&&r.id<=85||r.device==='branch')conveyor(r);
+    if(g.pyramidPad()){
+      const cx=KX(240),floor=KGround(r,cx),q=g.rolls;
+      const armed=!g.foes.length&&!g.pack.length,live=q.transport!=null;
+      const c=armed?sea:'#d87644';
+      prop('pad',cx,floor+7,156,64);
+      for(const dx of [-38,0,38])lamp(cx+dx,floor-5,c,live?6:3);
+      Terrain.flare(ctx,cx,floor-10,68,c,armed?.83:.27,5);
+      if(armed){
+        const h=live?194:65;
+        Terrain.haze(ctx,cx,floor-h*.5,64,h*.65,c,live?.55:.23);
+        for(let j=0;j<4;j++){
+          const u=pref.calm?.14+j*.2:(t*(live?1.2:.4)+j*.25)%1;
+          ctx.save();ctx.globalAlpha=(1-u)*.8;
+          circle(cx,floor-14-h*u,48-u*10,'#8dffff14',6,c,1.5);
+          ctx.restore()
+        }
+        if(!live)badge(cx,floor-87,['II','III','IV','V'][(r.id-113)/3]+'  →',c,74)
+      }
+    }
     if(!d)return;
     if(d==='bulkhead'){
       const locks=g.run.bulkhead;
@@ -276,6 +326,21 @@ const KPaint=(()=>{
     }
     if(d==='bubble'){
       if(g.bubble)Instruments.bubble(ctx,g.bubble,t);
+      return
+    }
+    if(d==='arod'&&g.rolls.award!=null){
+      const t0=clamp((g.rolls.frame-g.rolls.award+38)/55,0,1);
+      const cx=746,cy=225,light='#ffcd79';
+      for(let i=-2;i<=2;i++)rod(cx+48*i,48,cx+54*i,412,16,'#392938');
+      Terrain.flare(ctx,cx,cy,221,light,.58*t0,19);
+      prop('core',cx,cy,210,203);
+      for(let i=0;i<13;i++){
+        const a=i*Math.PI*2/13-Math.PI/2;
+        const u=cx+Math.cos(a)*133,v=cy+Math.sin(a)*133;
+        lamp(u,v,light,6);
+        if(t0>i/15)Terrain.flare(ctx,u,v,22,light,.91,5)
+      }
+      badge(cx,cy+78,t0>=.69?'AROD-8':'AROD-7',ivory,110);
       return
     }
     if(d==='arod'&&g.mode){
@@ -337,7 +402,30 @@ const KPaint=(()=>{
         }
         lamp(KX(262),KZ(143),g.drone?.returning?sea:red,8);text('007 →',115,KZ(91),14,sea)
       }
-      if(d==='cache'){
+      if(d==='cache'&&r.id===74){
+        const drop=g.rolls.z7,open=active||!!drop||g.done('z7Released');
+        const sx=KX(16),sy=KZ(143),cx=KX(95),base=KZ(14);
+        const pulse=pref.calm?0:Math.sin(t*4);
+        local(cx,96,()=>prop('pad',0,0,127,60),Math.PI);
+        lamp(cx,119,open?sea:red,6);
+        prop('switch',sx,sy,68,62);lamp(sx,sy,open?sea:red,6);
+        if(!open){
+          glow(sx,sy,42,red,.24+.12*pulse);
+          if(!g.drone)badge(sx,sy-42,'007',ivory,58);
+          const lined=g.p.form===2&&g.touches(cx,base,KX(12),11);
+          const tint=lined?sea:red;
+          circle(cx,base-1,49,tint+'24',7,tint,1.3);
+          Terrain.flare(ctx,cx,base-3,52,tint,.5,1);
+          if(!g.drone)badge(cx,175,'2 + V',lined?sea:ivory,78)
+        }
+        if(drop){
+          const h=Math.min(drop.y-21,base-22);
+          glow(cx,h,48,sea,.38+.08*pulse);
+          Instruments.icon(ctx,7,cx,h,48);
+          if(!g.drone)badge(cx,h-45,'Z7',sea,56)
+        }
+      }
+      if(d==='cache'&&r.id===107){
         const [l,b]=r.launch;
         local(x,98,()=>prop('pad',0,0,122,59),Math.PI);
         lamp(x,121,active?sea:red,6);
@@ -345,11 +433,10 @@ const KPaint=(()=>{
           const inside=g.p.x>=KX(l)&&g.p.x<=KX(b);
           box(KX(l),KZ(14)-5,KX(b-l),6,inside?sea:red);
           line([x-16,380,x,389,x+16,380],sea,3);
-          if(!g.drone?.pod&&!g.helmet&&!g.podX){
-            if(r.id===74){if(!g.drone?.returning)Instruments.floating(ctx,7,KX(16),KZ(143),t,43,'')}
-            else{lamp(KX(16),KZ(143),red,10);text('007',KX(16),98,12,ivory)}
+          if(!g.drone?.pod&&!g.helmet&&!g.podX&&!g.rolls.cap){
+            lamp(KX(16),KZ(143),red,10);text('007',KX(16),98,12,ivory)
           }
-          if(!g.drone&&!g.helmet&&!g.podX)badge(x,153,'2 + V',inside?sea:ivory,78)
+          if(!g.drone&&!g.helmet&&!g.podX&&!g.rolls.cap)badge(x,153,'2 + V',inside?sea:ivory,78)
         }
       }
       if(d==='stomach'&&g.pit){
@@ -367,21 +454,36 @@ const KPaint=(()=>{
     }
     if(d==='seal')return;
     if(d==='words'){
-      if(!g.done(d)){
-        const pos=814+83*Math.cos(t*1.8);
-        local(pos,329+7*Math.sin(t*5),()=>{
-          Terrain.haze(ctx,0,65,36,6,ink,.57);
-          prop('bot',0,-4,105);
-          Terrain.flare(ctx,15,-29,24,sea,.64+.24*Math.cos(t*4),9);
-          badge(0,-98,'POLYGLOT  05',ivory,140)
-        });
-        badge(x,165,'C--  /  E',sea,115)
+      const e=g.rolls.poly;
+      if(e?.hp){
+        const f=g.rolls.frame,phase=(g.age/.06-f),strike=e.swing==null?0:Math.sin(Math.PI*clamp((f-e.swing+phase)/5,0,1));
+        const cx=e.x-KX(e.vx)*(1-phase)+strike*e.dir*14;
+        local(cx,e.y-54,()=>{
+          Terrain.haze(ctx,0,56,47,6,ink,.68);
+          local(0,pref.calm?0:3*Math.sin(t*9),()=>{
+            prop('bot',0,0,83);
+            Terrain.flare(ctx,12,-26,18,strike?red:sea,.84,7);
+            if(strike)Terrain.flare(ctx,41,-2,29,red,strike,6)
+          },strike*e.dir*.16,e.dir,1);
+          badge(0,-80,'POLYGLOT  05',strike?red:ivory,134)
+        })
       }
       return
     }
     if(d==='alog'){
       const floor=KGround(r,x),active=g.p.form===1&&Math.abs(g.p.x-x)<108&&!g.p.air&&!g.drone;
       const high=floor<330,width=high?130:clamp((floor-257)*2,158,252);
+      if(r.id===127){
+        for(const col of [96,224]){
+          const pad=KX(col),live=col===96?g.rolls.portal:g.rolls.transport!=null;
+          const tint=col===96?'#fbb363':sea;
+          prop('pad',pad,floor+7,150,64);
+          for(const offset of [-37,0,37])lamp(pad+offset,floor-5,tint,live?6:3);
+          Terrain.flare(ctx,pad,floor-11,70,tint,live?.95:.38,5);
+          if(live)Terrain.haze(ctx,pad,floor-76,72,116,tint,.48);
+          if(col===224&&!live)badge(pad,floor-49,'I  →',tint,62)
+        }
+      }
       Instruments.station(ctx,x,high?73:100,floor,width,t,active,t-(g.chargedAt??-10));
       return
     }
@@ -405,7 +507,23 @@ const KPaint=(()=>{
           lamp(508+k*74,127+28*j,active?sea:red,8)
         }
       }
-    }else if(['branch','lift','hatch','return'].includes(d)){
+    }else if(d==='branch'){
+      const stations=r.id===87?[[176,1],[300,3]]:r.id===88?[[156,2]]:[[r.id===101?160:128,0]];
+      for(const [col,level] of stations){
+        const cx=KX(col),y=KGround(r,cx),pulse=g.rolls.track?.pulse;
+        const lit=pulse!=null&&Math.abs(g.p.x-cx)<KX(20);
+        const w=col===300?126:184;
+        prop('lift',cx,y-107,w,214);
+        prop('pad',cx,y-6,w*.74,38);
+        Terrain.haze(ctx,cx,y-96,w*.26,104,sea,lit?.52:.17);
+        if(lit)for(let j=0;j<4;j++){
+          const u=pref.calm?.2+j*.18:(t*.81+j*.25)%1;
+          Terrain.flare(ctx,cx,y-30-u*139,w*.24,sea,1-u,6)
+        }
+        badge(cx,y-234,level?'↑  '+level:'↓',sea,78)
+      }
+      return
+    }else if(['lift','hatch','return'].includes(d)){
       const floor=KGround(r,x),lift=d==='lift',locked=d==='hatch'&&!g.done('latch');
       const h=Math.min(lift?286:244,floor-105),w=h*1.11,top=floor-h+8;
       Terrain.haze(ctx,x,floor,w*.6,16,ink,.94);
@@ -454,22 +572,27 @@ const KPaint=(()=>{
         lamp(X+21,260,lit,3)
       }
     }else if(d==='coil'){
-      for(const sx of [x,905]){
-        const y=KGround(r,sx);
-        prop('pad',sx,y-11,135,52);
-        Terrain.haze(ctx,sx,y-32,57,25,sea,.37);
-        for(let j=0;j<4;j++){
-          const u=pref.calm?.2+j*.19:(t*.52+j*.25)%1;
-          ctx.save();ctx.globalAlpha=(1-u)*.86;circle(sx,y-27-u*97,44-u*7,'#8dffff19',7,sea,1.7);ctx.restore()
-        }
+      const sx=KX(36),sy=KZ(143),y=KGround(r,x);
+      const contact=g.drone?.contact,lit=contact!=null||g.p.y<=KZ(100);
+      const color=lit?sea:red;
+      prop('switch',sx,sy,68,62);lamp(sx,sy,color,6);
+      glow(sx,sy,42,color,pref.calm?.24:.24+.12*Math.sin(t*4));
+      if(!lit)badge(sx,sy-42,'007',ivory,58);
+      prop('pad',x,y-11,144,52);
+      Terrain.haze(ctx,x,y-32,57,25,sea,.37);
+      for(let j=0;j<4;j++){
+        const u=pref.calm?.2+j*.19:(t*.52+j*.25)%1;
+        ctx.save();ctx.globalAlpha=(1-u)*.86;circle(x,y-27-u*97,44-u*7,'#8dffff19',7,sea,1.7);ctx.restore()
       }
+      if(!g.drone&&!lit)badge(x,y-182,'2 + V',g.onCoil()?sea:ivory,78);
+      return
     }else{
       const names={kafka:'KAFKA',wx:'WX01',master:'MASTER',archive:'C--',exam:'POL4',control:'POL4',h4:'H4',isaak:'ISAAK',arod:'AROD-8'};
       const Y=KGround(r,x),h=Math.min(242,Y-132),w=h*.94;
       Terrain.haze(ctx,x,Y,w*.58,16,ink,.89);
       local(x,Y-h*.5,()=>{
         prop('console',0,0,w,h);
-        const color=g.done(d)?sea:'#ffbe69';
+        const color=(d==='isaak'?g.rolls.isaak||g.done(r.id):g.done(d))?sea:'#ffbe69';
         Terrain.flare(ctx,0,-h*.435,26,sea,.7,6);
         local(0,-h*.215,()=>{
           box(-w*.281,-h*.125,w*.562,h*.25,grad(-h*.12,h*.24,'#08232d','#021017','#0b303a'));
@@ -480,10 +603,12 @@ const KPaint=(()=>{
         });
         for(let s of [-1,1])Terrain.flare(ctx,s*w*.154,h*.3,15,sea,.78,5)
       });
-      if(Math.abs(g.p.x-x)<108)badge(x,Y-h-14,'E  ·  '+names[d],ivory,130);
+      if(d==='isaak'&&g.rolls.isaak){
+        const n=g.rolls.signal||0;
+        for(let i=0;i<5;i++)lamp(x+(i-2)*19,Y-h-16,i<n?sea:'#28545a',4)
+      }else if(Math.abs(g.p.x-x)<108)badge(x,Y-h-14,'E  ·  '+names[d],ivory,130);
       return
     }
-    if(d==='coil'&&g.p.x>500)x=905;
     if((r.pair?r.pair.some(v=>Math.abs(v-g.p.x)<84):Math.abs(g.p.x-x)<108)&&!g.drone){
       badge(x,d==='piano'?91:114,'E',sea,38)
     }
@@ -512,7 +637,8 @@ const KPaint=(()=>{
       const x=(p.swing.from+p.swing.to)/2;
       rod(p.x+24*p.dir,p.y-156,x,109,3,'#8197ab');cog(x,111,9,sea)
     }
-    const floor=KGround(g.room,p.x),radius=p.form===1?61:97;
+    const q=g.rolls,tiny=!mirror&&(q.mini||q.compress!=null);
+    const floor=KGround(g.room,p.x),radius=tiny?29:p.form===1?61:97;
     if(floor<500){
       const strength=clamp(1-(floor-p.y)*.004,0,1);
       Terrain.flare(ctx,p.x,floor+2,radius*1.28,'#010913',strength*.88,12);
@@ -520,7 +646,14 @@ const KPaint=(()=>{
     }
     ctx.save();ctx.translate(p.x,p.y);
     const compact=g.room.ledges.some(([l,b,y])=>p.x>=l-28&&p.x<=b+28&&p.y-y<188);
-    const scale=compact?[0,.73,.74,.78][p.form]:.92;ctx.scale(p.dir*scale,scale);
+    const mini=tiny?(q.mini?1:clamp((q.frame-q.compress+1)/7,0,1)):0;
+    const scale=(compact?[0,.73,.74,.78][p.form]:.92)*(1-.69*mini);
+    if(tiny){
+      glow(0,-26,52,sea,.25);
+      circle(0,-25,27,'#48d9ff0d',33,'#77ffe4aa',1.1);
+      if(q.mini)for(let i=0;i<5;i++)lamp((i-2)*9,-68,i*64<366-q.frame?sea:'#37505a',2.2)
+    }
+    ctx.scale(p.dir*scale,scale);
     if(p.jet)for(const d of [-1,1]){
       const power=g.pressed('attack','up','shift')?64:20;
       path([d*20-11,0,d*20+11,0,d*20,11+power+Math.sin(g.time*52)*9],sea);glow(d*20,6,power*.72,sea)
@@ -613,7 +746,8 @@ const KPaint=(()=>{
         const phase=e.phase??0,charge=phase/104;
         for(const x of [250,750]){
           const c=x===250?sea:'#d291ff';
-          beam(x-35,KZ(8),70,10,c);
+          prop('pad',x,KZ(8)+7,144,60);
+          Terrain.flare(ctx,x,KZ(8)-7,60,c,.64,4);
           if(e.boot!=null){
             const h=196*Math.min(1,charge*2.4);
             for(let i=-1;i<=1;i+=2)rod(x+i*83,KZ(8),x+i*83,KZ(8)-h,7,c);
@@ -621,7 +755,7 @@ const KPaint=(()=>{
             line([x-83,y,x+83,y],c,3);glow(x,y,85,c,.48)
           }
         }
-        if(e.boot==null)text('SPACE',250,207,15,ivory);
+        if(e.boot==null)badge(250,205,T('CYBORG','КИБОРГ'),sea,105);
         else text(Math.min(100,Math.floor(charge*100))+'%',500,253,18,sea);
         if(phase<92)return
       }
@@ -669,8 +803,18 @@ const KPaint=(()=>{
     if(a.inRange)Terrain.haze(ctx,g.p.x,y,49,5,col,.66)
   }
   function drone(d){
+    if(d.sweep&&(g.rolls.launch==null||g.rolls.frame<g.rolls.launch))return;
     const hidden=d.blind&&d.x>KX(63)&&d.x<KX(265);
-    if(d.task){
+    if((d.cache||d.coil)&&d.returning&&d.dock==null){
+      const [x,y]=d.target,dir=g.p.dir;
+      const lined=Math.abs(d.y-y)<=4.5;
+      const tint=lined?sea:ivory;
+      circle(x,y,18,ink+'aa',12,tint,1.5);
+      glow(x,y,32,sea,.35);
+      local(x,y,()=>{
+        line([-6,-5,1,0,-6,5],tint,2);line([1,-5,8,0,1,5],tint,2)
+      },0,dir,1)
+    }else if(d.task&&!d.cache&&!d.coil){
       lamp(...d.target,d.returning?sea:red,7);
       if(!d.blind)badge(clamp(d.target[0],45,955),d.target[1]-(g.crossfire?51:26),d.returning?'↙  007':'007',ivory,74)
     }
@@ -690,7 +834,7 @@ const KPaint=(()=>{
         })
       }
     }
-    if(g.room.id===74&&d.returning)Instruments.icon(ctx,7,d.x,d.y+19,29);
+    if(d.cache||d.coil)return;
     if(d.blind&&g.until>g.time)text(g.message,82,319,22,ivory);
     box(419,81,162,26,ink);text('007  /  '+d.life.toFixed(1)+' s',500,94,14)
   }
@@ -714,7 +858,7 @@ const KPaint=(()=>{
     Terrain.behind(ctx,scene,p,g.time);
     objects();
     const targets=g.foes.map(monster).filter(Boolean);
-    player(p);
+    if(!g.rolls.retired)player(p);
     for(let b of g.shots){
       if(b.bank&&!b.owner){
         const f=clamp(g.age/.06%1,0,1),x=b.x-(b.at+1<=g.rolls.frame?f*KX(10):0);
@@ -729,8 +873,8 @@ const KPaint=(()=>{
       line([x,b.y,x-b.vx*.04,b.y-b.vy*.04],c,b.kind==='torpedo'?11:4);glow(x,b.y,20,c);circle(x,b.y,4,ivory)
     }
     for(let b of g.sparks)circle(b.x,b.y,Math.max(.2,b.life*6),b.color);
-    if(g.helmet||g.drone?.pod||g.podX){
-      const x=g.podX||p.x+p.dir*52,y=g.podX?KZ(29):p.y-132;
+    if(g.helmet||g.drone?.pod||g.podX||g.rolls.cap){
+      const x=g.rolls.cap?.x??(g.podX||p.x+p.dir*52),y=g.rolls.cap?.y??(g.podX?KZ(29):p.y-132);
       local(x,y,()=>{
         prop('pad',0,0,74,46);
         lamp(0,0,red,4)
@@ -782,7 +926,7 @@ const KPaint=(()=>{
     box(0,448,1000,115,'#05141d');box(0,448,1000,1,'#72969c88');
     text(g.hint(),500,472,17,ivory,'center',false,944);
     if(['valve','pair','pressure'].includes(r.device))text(g.gauges(),768,426,15,sea);
-    if(g.has(41)&&!g.drone){
+    if(g.has(41)&&!g.drone&&!p.jet){
       box(788,407,202,31,'#07111cef');
       text('Z41   ←  ⇄  →',889,423,16,'#ffc76b')
     }

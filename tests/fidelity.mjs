@@ -58,6 +58,11 @@ for(const facing of [-1,1])for(const full of [false,true])for(let form=1;form<=3
     const g=load(expect==='use'?6:58,expect==='use'?500:128,form,full);g.p.dir=facing;
     g.key('shift',true);tap(g,key);g.key('shift',false);
     if(expect==='use')run(g,180);
+    if(expect==='change'){
+      // The skyport polls the queued form at DOS frame 4 (240 ms).
+      run(g,28);assert.equal(g.p.form,form);
+      run(g,1);assert.equal(g.p.form,form%3+1)
+    }
     const result=g.drone?'scout':g.radarUntil?'radar':g.run.at===6?'use':g.p.form!==form?'change':g.lastAction;
     const needsGear=['axe','jupiter','cable','scout','shield','hypno','torpedo','radar'].includes(expect);
     assert.equal(result,!full&&needsGear?'':expect,[form,facing,full,key].join('/'))
@@ -113,8 +118,16 @@ for(const [id,kind] of [[81,'cannon'],[79,'cannon'],[71,'torpedo'],[116,'jupiter
   h.flag('stomach');h.interact();h.select(0);assert(h.done('underworld'))
 }
 {
-  const g=load(126,500,3,false);g.key('shift',true);tap(g,'up');g.key('shift',false);
-  run(g,134);assert(g.has(99));assert(!g.bubble);
+  // Vertical drift changes when the shot bursts the bubble. Z99 takes six more frames to drop.
+  for(const [seed,burst] of [[0,16],[5,17]]){
+    const g=load(126,500,3,false);g.run.seed=seed;
+    g.key('shift',true);tap(g,'up');g.key('shift',false);
+    const step=frame=>Math.ceil(frame*.06*120);
+    run(g,step(burst)-1);assert(!g.bubble.fall);
+    run(g,1);assert.equal(g.bubble.fall,burst);
+    run(g,step(burst+6)-step(burst)-1);assert(!g.has(99));assert(g.bubble);
+    run(g,1);assert.equal(g.rolls.frame,burst+6);assert(g.has(99));assert(!g.bubble)
+  }
   for(const turbo of [false,true]){
     const h=load(128,70,1,turbo),m=h.mode;assert.equal(new Set(m.order).size,13);
     assert.equal(m.remain,28*.06*(turbo?4:1));h.interact();assert.equal(h.mode,m);
@@ -164,7 +177,9 @@ for(const [id,kind] of [[81,'cannon'],[79,'cannon'],[71,'torpedo'],[116,'jupiter
   const guarded=load(125,100,2);tap(guarded,'shield');run(guarded,180);assert.equal(guarded.p.hp,100);
   assert.deepEqual(frames(71,56).shots,[13,34,55]);
   for(const id of [74,107]){
-    const g=load(id,76,2);g.run.gear=g.run.gear.filter(k=>k!==g.room.item);tap(g,'scout');assert(!g.drone)
+    const g=load(id,76,2);g.run.gear=g.run.gear.filter(k=>k!==g.room.item);tap(g,'scout');
+    assert.equal(!!g.drone,id===74);
+    if(id===74){tap(g,'scout');assert(!g.has(7)&&!g.drone)}
   }
   const a=load(106,130,2);tap(a,'scout');a.key('right',true);run(a,270);assert(a.drone.x<540&&!a.done('blind'));
   const b=load(7,500);run(b,3);assert.equal(b.p.hp,0)

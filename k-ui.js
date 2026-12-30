@@ -54,6 +54,7 @@ function kHandbook(tab){
         <div><b>Z${id}${installed?' <span aria-label="'+T('installed','установлен')+'">✓</span>':''}</b>${T(...title)}</div></div>`
     }).join('')+'</div>';
     copy+='<p>'+T('Z8 • Fire two Tank shells into the second hive from the left on 009. Pick up Jupiter Alpha before leaving the marsh. The hood on 107 is a trap. Change form to shed it.','Z8 • На 009 дважды выстрели из Танка во второй улей слева. Подбери «Юпитер Альфа» до выхода с болот. Колпак на 107 — ловушка. Смени форму, чтобы сбросить его.')+'</p>';
+    copy+='<p>'+T('048 • Stop under Kafka as Cyborg. Confirm the connection, then download Z5. On 074, face right under the dispenser as Dino. Press V and fly to the sensor at the upper left. Z7 falls from the dispenser. Approach the tail from behind to dock. If the cartridge missed you, walk over it. H fires Z7.','048 • Остановись Киборгом под Кафкой. Подтверди подключение, затем загрузку Z5. На 074 встань Дино под раздатчиком лицом вправо. Нажми V и лети к датчику вверху слева. Из раздатчика выпадет Z7. Подлети к хвосту сзади для стыковки. Если картридж упал мимо, подбери его с пола. H — выстрел из Z7.')+'</p>';
     copy+='<p>'+T('WX01 installs four modules. Use T in Tank form for the Z21 patrol scan. Check after returning to the lift. Z41 reverses horizontal controls on the three bodies. Cyberstyx keeps normal controls. Z64 reveals the scout inside the pipe.','WX01 устанавливает четыре модуля. Для поиска ПОЛ4 включи Z21 клавишей T в форме Танка. Повтори проверку после возвращения в лифт. Z41 меняет местами лево и право у трёх форм. У разведчика управление обычное. Z64 показывает его внутри трубы.')+'</p>'
   }
   if(tab===3)copy='<h2>AROD-7</h2><p>'+T('Isaak built a governor to protect distant settlers. When the machine turned on them, Kenrae volunteered to pilot a shapeshifting body on Kronox. His first objective is the city beyond the Sakaspa gate. Search the wreck for equipment.','Исаак создал машину для защиты далёких колоний. Когда она выступила против людей, Кенрай вызвался управлять боевым трансформером на Кроноксе. Сначала нужно добраться до города за воротами Сакас-па. Ищи снаряжение среди обломков.')+'</p><h2>ALOG 11</h2><p>'+T('In Cyborg form, stand beneath the hovering module and press E. This restores power and saves the expedition on this device. When a room branches, use the lift or stand by the shaft and press ↑ or ↓. In the foundry, check the air lock with E. The four pairs M, A, B and C each have two wheels. A filled circle means open. On 112, stand still at the keyboard as Cyborg. Mute the sound for visual cues. AROD-7 chooses a new signal after each response. Dino can use either fire breath or tail fire for the flame signal.','Встань Киборгом под парящим модулем и нажми E. Запас энергии восстановится, а игра сохранится на этом устройстве. На развилках пользуйся лифтом или встань у шахты и нажми ↑ или ↓. На заводе проверь пневмозатвор клавишей E. В каждой паре M, A, B и C по два вентиля. Закрашенный кружок означает «открыто». На экране 112 остановись у клавиш в форме Киборга. Для световых подсказок отключи звук. АРОД-7 выбирает сигнал после каждого ответа. На сигнал огня Дино может выдохнуть пламя или выстрелить из хвоста.')+'</p>';
@@ -99,11 +100,21 @@ function kHUD(){
         const art=Instruments.ids.includes(id)?'<canvas data-kyo="'+id+'" width="132" height="154"></canvas>':'';
         return btn('option'+i,art+n)
       };
-      put('k-overlay','<section role="dialog" aria-modal="true" class="panel k-terminal '+sel.kind+'"><div class="eyebrow">KRONOX &nbsp; / &nbsp; '+String(v.room.id).padStart(3,'0')+'</div><h1>'+sel.title+'</h1><p>'+sel.copy+'</p><nav>'+sel.options.map(([n],i)=>option(n,i)).join('')+'</nav></section>');
+      const transfer=sel.loading?'<div class="k-link"><canvas data-kyo="'+(sel.kind==='exam'?6:5)+'" width="176" height="200"></canvas><div><div class="k-readout"><span></span><b></b></div><progress max="100" value="0" aria-label="'+sel.copy+'"></progress></div></div>':'';
+      const help=!sel.loading&&['kafka','exam','valve','manifold'].includes(sel.kind)?'<div class="k-confirm">'+T('Shift or Enter to confirm','Shift или Enter для подтверждения')+'</div>':'';
+      put('k-overlay','<section role="dialog" aria-modal="true" class="panel k-terminal '+sel.kind+'"><div class="eyebrow">KRONOX &nbsp; / &nbsp; '+String(v.room.id).padStart(3,'0')+'</div><h1>'+sel.title+'</h1><p>'+sel.copy+'</p>'+transfer+'<nav>'+sel.options.map(([n],i)=>option(n,i)).join('')+'</nav>'+help+'</section>');
       Instruments.showcase()
     }
   }
   if(sel){
+    if(sel.loading){
+      const bar=$('k-overlay').querySelector('progress'),pct=Math.floor(100*(sel.progress||0));
+      bar.value=pct;
+      const row=bar.previousElementSibling;
+      row.firstElementChild.textContent=v.pressed('shift')?T('Release Shift','Отпусти Shift'):T('Downloading','Загрузка');
+      row.lastElementChild.textContent=pct+'%';
+      return
+    }
     const t=sel.playback&&(pref.mute||!pref.effects)?(performance.now()-sel.started-180)/530:-1;
     const note=t>=0&&t%1<.74?v.notes[Math.floor(t)]:-1;
     $('k-overlay').querySelectorAll('button').forEach((b,i)=>{

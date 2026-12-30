@@ -1,8 +1,8 @@
 # Vesper Relay · Kronox
 
-**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.7.1)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
+**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.8.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
 
-[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.7.1)
+[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.8.0)
 
 Choose **Play Kronox** and a difficulty to start the main expedition. Kenrae has linked his mind to a machine with three bodies. Cross the wetlands, track POL4 through the city, restart the foundry and face Isaak’s trials in five pyramids. Screen numbers identify locations on the map. The first route runs **1 → 129 → 130 → 2**.
 
@@ -21,6 +21,20 @@ Play with a keyboard. Move with the arrows, use **E** or **Enter** at consoles, 
 Some moves need KYO cartridges. The manual tracks the modules you have. Stand under an **ALOG 11** as Cyborg and press **E** to restore power and write the expedition’s single save. The browser, offline HTML and Mac app store progress locally and may have different saves.
 
 In Arcade use A/D or the arrows to move, Space to jump, J to attack, Shift to dash and E for the scout. The form order there is Cyborg, Tank, Dino. See the Arcade manual for remapping.
+
+## Changes in 3.8.0
+
+**048 · Kafka** — Stop under the terminal as Cyborg. Press **Shift** or **Enter** once to connect and again to authorize the Z5 transfer. Wait for the download to finish.
+
+**074 · Z7** — Face right as Dino under the dispenser. Launch Cyberstyx with **V**, touch the upper-left sensor and fly back to the tail from behind. Z7 drops into the room. Pick it up from the floor if necessary. Press **H** to fire it.
+
+The factory route now includes the scout-operated spring, the shrinking conveyor, the Polyglot encounter and the valve network. The late campaign restores the blind scout flight, the helmet, five transmissions from Isaak, the piano, shield and weapon timing in the pyramids, and Z99's drift and fall. The throne sequence runs automatically after the last signal.
+
+### One uninterrupted comparison
+
+Run `node tests/djabame.mjs` to replay the gameplay controls and check the recorded room digests. One difficulty 1 route with seed 188 visited all 130 screens from landing to AROD-8. Across 32,919 simulation frames, the screen ID, available player coordinates, form, HP, score, RNG state, active body flag and all 50,228 random calls matched the DOS log. This checks one input sequence. It does not compare artwork, every enemy coordinate or every possible route.
+
+The comparison used ten modules and ended with 100 HP and 9,999 points. Separate runs of `node tests/kronox.mjs` with arguments `1`, `2` and `3` collect all twelve. The public game uses a lift dialogue on 070. The reference text entry, game files and original manual scans are excluded from the release.
 
 ## Changes in 3.7
 
@@ -142,6 +156,12 @@ node tests/rolo.mjs
 node tests/razor.mjs
 node tests/sluice.mjs
 node tests/tunnel.mjs
+node tests/cervax.mjs
+node tests/guard89.mjs
+node tests/controller.mjs
+node tests/cracouzak.mjs
+node tests/conduit.mjs
+node tests/skyport.mjs
 node tests/last-run.mjs
 node tests/campaign.mjs
 ```
