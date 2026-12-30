@@ -78,3 +78,14 @@ body.calm *{animation:none!important;transition:none!important}
 @media(min-width:701px) and (max-height:790px){.module{grid-template-columns:30% 1fr}.module canvas{max-height:11vh;object-fit:contain}.panel.big:has(.cartridges){padding:21px 30px}.panel.big:has(.cartridges) .tabs{margin-top:14px}}
 #k-overlay canvas[data-kyo]{width:3.1cqw;height:3.62cqw;flex:none}
 #k-overlay button:has(canvas[data-kyo]){justify-content:flex-start;text-align:left}
+
+/* Optional statistics stay outside the playfield. */
+.stats-notice{position:absolute;bottom:5%;right:3.8vw;width:min(320px,42vw);padding:16px 18px 12px;pointer-events:auto;background:#04161de8;border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(12px);font-size:16px;line-height:1.32}
+.stats-notice small{display:block;font-size:14px;color:#c5d7d8;margin-top:5px}
+.stats-actions{display:flex;gap:9px;margin-top:12px}
+.stats-actions button{flex:1;min-height:37px;padding:6px 8px;background:#173239;border:1px solid #58797d;color:#ddf6ef;font-size:14px;font-weight:600;border-radius:6px}
+.stats-actions button:hover{background:#22545a;color:#fff}
+.stats-notice>button{margin-top:9px;color:var(--cyan);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+@media(max-height:545px){.stats-notice{font-size:14px;bottom:3%;right:2.5%;padding:10px 12px;width:min(296px,43vw)}.stats-notice small{font-size:12px}.stats-actions{margin-top:6px}.stats-actions button{min-height:32px;font-size:13px;padding:4px}}
+@media(max-aspect-ratio:1/1){.stats-notice{bottom:auto;right:auto;top:calc(3% + 50px);width:85.2vw;padding:12px 14px}.stats-notice small{font-size:13px}.stats-notice>button{margin-top:7px}.stats-actions{margin-top:8px}.stats-notice button{min-height:32px}.stats-notice>button{min-height:20px}}
+@media(max-aspect-ratio:1/1) and (max-height:700px){.stats-notice small{display:none}.stats-notice{padding:9px 12px}.stats-notice>button{margin-top:4px}#ui:has(.stats-notice){padding-bottom:3vh}#ui:has(.stats-notice) .brand{width:min(57vw,36vh)}}

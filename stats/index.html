@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#07171c">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Статистика игры · Vesper Relay</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="dashboard.css">
+  <script src="../route.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="dashboard.js" defer></script>
+</head>
+<body>
+  <dialog id="access" aria-labelledby="auth-title">
+    <div class="auth-art"></div>
+    <form id="unlock" method="dialog">
+      <div class="overline">Vesper Relay <i></i> Kronox</div>
+      <h2 id="auth-title">Статистика игры</h2>
+      <label for="report-key">Ключ доступа</label>
+      <input type="password" id="report-key" name="password" autocomplete="current-password" required autofocus>
+      <p id="auth-error" role="alert"></p>
+      <button type="submit">Открыть дашборд</button>
+      <p class="muted">Закрытый отчёт для владельца игры</p>
+    </form>
+  </dialog>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <svg viewBox="0 0 48 28" aria-hidden="true"><path fill="currentColor" d="M0 1h10l5 15 8-15h10L18 27h-8z"/><path fill="#ff814c" d="M36 1h12L33 27H21z"/></svg>
+        VESPER RELAY
+      </div>
+      <div id="status" role="status">Загрузка…</div>
+      <button id="refresh" title="Обновить данные" aria-label="Обновить данные">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10a9 9 0 1 0-2 8M21 4v6h-6"/></svg>
+      </button>
+      <a href="https://pavelvasin.github.io/vesper-relay/">К игре <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="cover">
+      <div class="art">
+        <p class="overline">Kronox <i></i> Браузерная версия</p>
+        <h1>Статистика игры</h1>
+        <div id="period" class="toggle" role="group" aria-label="Период отчёта">
+          <button data-days="1" aria-pressed="false">Сегодня</button>
+          <button data-days="7" aria-pressed="true">7 дней</button>
+          <button data-days="30" aria-pressed="false">30 дней</button>
+        </div>
+      </div>
+      <div class="metrics" id="metrics">
+        <div><h2>Игроки</h2><strong id="players">—</strong><p id="visitors"></p></div>
+        <div><h2>Запуски</h2><strong id="starts">—</strong><p id="frequency"></p></div>
+        <div><h2>Время в игре</h2><strong id="minutes">—</strong><p id="average"></p></div>
+        <div><h2>Дошли до финала</h2><strong id="completed">—</strong><p id="wins"></p></div>
+      </div>
+    </section>
+    <noscript>Включите JavaScript, чтобы посмотреть статистику.</noscript>
+    <div id="alert" role="alert" hidden>
+      <span>Не удалось обновить данные. <span id="reason"></span></span>
+      <button id="retry">Повторить</button>
+    </div>
+    <div id="loading">Загружаем статистику…</div>
+    <div id="report" hidden>
+      <div class="note"><span id="range"></span><span>Учитываются только браузеры с согласием на сбор статистики.</span></div>
+      <div class="grid">
+        <section class="panel trend">
+          <div class="head"><h2>Активность по дням</h2>
+            <div class="legend"><span>Игроки</span><span>Запуски</span></div>
+          </div>
+          <div id="chart"></div>
+          <p id="reading" aria-live="polite"></p>
+        </section>
+        <section class="panel">
+          <div class="head"><h2>Откуда пришли игроки</h2></div>
+          <div id="sources"></div>
+          <p class="muted">Один игрок мог прийти из нескольких источников.</p>
+        </section>
+        <section class="panel modes">
+          <div class="head"><h2>Режимы игры</h2><span class="muted">Доля запусков</span></div>
+          <div class="strip"><span id="ratio"></span></div>
+          <div id="modes"></div>
+        </section>
+        <section class="panel">
+          <h2>Возврат на следующий день</h2>
+          <div id="returning">
+            <div class="ring"><b id="percent"></b></div>
+            <p id="cohort"></p>
+          </div>
+          <p class="muted">Результат появляется после окончания следующего дня по UTC.</p>
+        </section>
+      </div>
+      <section class="panel map">
+        <div class="head">
+          <div><h2>Где останавливаются игроки</h2><p id="coverage" class="muted"></p></div>
+          <div class="toggle" id="mode" role="group" aria-label="Режим игры">
+            <button data-mode="kronox" aria-pressed="true">Кронокс</button>
+            <button data-mode="arcade" aria-pressed="false">Аркада</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr>
+            <th scope="col"><button data-sort="room">Экран</button></th>
+            <th scope="col"><button data-sort="players">Игроки</button></th>
+            <th scope="col"><button data-sort="deaths">Гибели</button></th>
+            <th scope="col"><button data-sort="exits">Выходы</button></th>
+          </tr></thead>
+          <tbody id="rooms"></tbody>
+        </table>
+        <p id="noRooms" class="empty" hidden>За этот период в режиме нет посещённых локаций.</p>
+        <div class="paging" hidden>
+          <button id="prev" aria-label="Предыдущая страница">←</button>
+          <span id="page"></span>
+          <button id="next" aria-label="Следующая страница">→</button>
+        </div>
+        <p class="muted">Выход засчитывается на последнем экране партии без победы, когда она завершена или неактивна 30 минут. Номера экранов обозначают локации и могут идти не по порядку.</p>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap">
+    <button id="lock">Выйти из отчёта</button>
+    <details>
+      <summary>Как читать статистику</summary>
+      <p>Посетитель открыл страницу, игрок начал игру. Один человек в двух браузерах может учитываться дважды. На одном устройстве несколько человек могут считаться одним игроком. Данные приблизительные.</p>
+      <p>Игроки за период считаются один раз, даже если они играли в разные дни или в двух режимах. Каждый новый запуск учитывается отдельно. Время в игре исключает паузы и скрытые вкладки. Время округлено. Вся партия относится к дате запуска. Тренировки не учитываются.</p>
+      <p>Учитываются только данные браузерной версии после подключения статистики и согласия. Время и границы дней указаны по UTC. Для расчёта возвратов учитывается первый запуск в пределах хранящейся истории за 60 дней.</p>
+    </details>
+  </footer>
+</body>
+</html>

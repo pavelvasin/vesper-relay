@@ -41,6 +41,36 @@ const langs=()=>`<div class="langs">${['en','ru'].map(s=>btn(s,s.toUpperCase(),'
 const labels=()=>({knew:T('Kronox','Кронокс'),arcade:T('Arcade campaign','Аркада'),guide:T('Field manual','Руководство'),prefs:T('Settings','Настройки'),keys:T('Key bindings','Клавиши'),restart:T('New game','Новая игра'),home:T('Main menu','Главное меню'),back:T('Back','Назад'),pause:T('Pause','Пауза'),resume:T('Resume','Продолжить'),again:T('Restart checkpoint','С контрольной точки'),close:T('Close','Закрыть')});
 let tab=0,bind='',previousModal='';
 let lastHud='',lastHint='',lastToast='',lastRoute='',lastForm=-1;
+// Observe UI transitions without touching either simulation or the saved game.
+// Arcade checkpoints replace world, while a fresh expedition replaces expedition.
+let observedGame=null;
+function reportGameEvent(name,...args){
+  try{globalThis.VesperStats?.[name]?.(...args)}catch{/* Analytics never interrupts play. */}
+}
+function syncGameStats(){
+  if(!globalThis.VesperStats){observedGame=null;return}
+  const arcade=state==='play'||(state==='intro'||state==='end')&&observedGame?.run==='arcade';
+  const run=arcade?'arcade':state==='kronox'&&!expedition.run.training?expedition:null;
+  if(observedGame&&observedGame.run!==run){
+    reportGameEvent('end');observedGame=null;
+  }
+  if(!run)return;
+  // A chapter briefing is not a visit until the player deploys.
+  const room=arcade?(state==='intro'?observedGame.room:world.run.level+1):expedition.room.id;
+  if(!observedGame){
+    observedGame={run,room,dead:false,won:false,active:true};
+    reportGameEvent('play',arcade?'arcade':'kronox',room);
+  }
+  const prev=observedGame;
+  const dead=arcade?!!world.dead:!expedition.p.hp;
+  const won=arcade?!!world.won||state==='end':expedition.menu?.kind==='end'&&expedition.done('arod');
+  const active=!modal&&!dead&&!won&&state!=='intro';
+  if(prev.room!==room)reportGameEvent('room',room);
+  if(dead&&!prev.dead)reportGameEvent('death');
+  if(won&&!prev.won)reportGameEvent('win');
+  if(active!==prev.active)reportGameEvent('active',active);
+  prev.room=room;prev.dead=dead;prev.won=won;prev.active=active;
+}
 function put(id,html){$(id).innerHTML=html}
 function story(){
   state='intro';clearKeys();redrawUI();
@@ -62,7 +92,18 @@ function finish(){
   const g=world.run,full=g.cores.length===6;
   return `<section class="intro"><div class="eyebrow">KYO &nbsp; ${g.cores.length} / 6 &nbsp; • &nbsp; ${Math.floor(g.time/60)}:${String(Math.floor(g.time%60)).padStart(2,'0')}</div><h1>${T('Kronox is free','Кронокс свободен')}</h1><p>${T('AROD-7 falls silent. For the first time in a generation, each colony answers in its own voice. Kenrae breaks the mind link.','АРОД-7 замолкает. Впервые за целое поколение каждая колония отвечает своим голосом. Кенрай разрывает связь.')} ${full?T('The six cartridges spark. A new voice speaks from the empty armor. “I’m still here.”','Шесть картриджей вспыхивают. Из пустой брони доносится новый голос. «Я всё ещё здесь».'):T('The Mutant waits on the shore, listening to the tide.','Мутант остаётся на берегу, слушая прибой.')}</p>${mainButton('home',labels().home)}</section>`;
 }
+function analyticsChoice(){
+  return `<div class="stats-actions">${btn('stats-yes',T('Allow','Разрешить'))}${btn('stats-no',T('Decline','Отказаться'))}</div>`;
+}
+function analyticsCard(){
+  if(globalThis.VesperPrivacy?.value!==null)return '';
+  return `<aside class="stats-notice">
+    <strong>${T('Share gameplay stats?','Делиться статистикой?')}</strong>
+    <small>${T('Help us tune the game. Optional, with a random browser ID.','Помогите улучшить игру. По желанию, со случайным ID браузера.')}</small>
+    ${analyticsChoice()}${btn('stats-info',T('What is shared?','Какие данные?'))}</aside>`;
+}
 function redrawUI(){
+  syncGameStats();
   const l=labels(),play=state==='play',home=state==='home';
   document.documentElement.lang=pref.lang;
   document.body.classList.toggle('calm',pref.calm);
@@ -81,7 +122,7 @@ function redrawUI(){
     ${btn('arcade',l.arcade,'monitor','<span class="tag">'+(cont?T('SAVED','СОХР.'):'02')+'</span>')}
     ${btn('guide',l.guide,'book') }
     ${btn('prefs',l.prefs,'gear')}</nav></section>
-    <div class="foot"><i></i>${T('KRONOX   /   130 SCREENS','КРОНОКС   /   130 ЭКРАНОВ')} &nbsp; · &nbsp; V3.7</div>`:
+    <div class="foot"><i></i>${T('KRONOX   /   130 SCREENS','КРОНОКС   /   130 ЭКРАНОВ')} &nbsp; · &nbsp; V3.9</div>${analyticsCard()}`:
     state==='intro'?chapter():state==='end'?finish():'');
   if(play){
     lastHud=lastHint=lastToast=lastRoute=null;lastForm=-1;
@@ -173,6 +214,8 @@ function options(){
   const vol=(label,id)=>row(label,`<input type="range" aria-label="${label}" data-pref="${id}" value="${pref[id]}" min="0" max="100">`);
   const flip=k=>btn(k,pref[k]?T('On','Вкл.'):T('Off','Выкл.'));
   let s=row(T('Language','Язык'),langs())+row(T('Arcade difficulty','Сложность аркады'),`<select aria-label="${T('Difficulty','Сложность')}" data-pref="diff">${T(['Story','Standard','Veteran'],['Сюжет','Обычная','Ветеран']).map((n,i)=>'<option value="'+i+'" '+(i===pref.diff?'selected':'')+'>'+n+'</option>').join('')}</select>`);
+  if(globalThis.VesperPrivacy)s+=row(T('Gameplay statistics','Статистика игры'),
+    btn('stats-info',VesperPrivacy.value?T('On','Вкл.'):T('Off','Выкл.')));
   return '<p></p>'+s+vol(T('Kronox music','Музыка Кронокса'),'kMusic')+vol(T('Arcade music','Музыка аркады'),'music')+vol(T('Effects','Эффекты'),'effects')+
   row(T('Mute all','Выключить звук'),flip('mute'))+row(T('Reduce motion','Меньше движения'),flip('calm'))+
   row(T('Arcade hints','Подсказки аркады'),flip('help'))+row(T('Arcade controls','Управление аркадой'),btn('keys',T('Customize','Изменить'),'keys'));
@@ -180,7 +223,7 @@ function options(){
 function showModal(name,from='',page=0){
   if(!modal){clearKeys();for(let id of ['tools','ui','hud','k-stage'])$(id).inert=true;if(state==='kronox')expedition.keys.clear();if(state==='play'||state==='kronox')sound.pause()}
   if(name==='guide')tab=page;
-  modal=name;previousModal=from;bind='';drawPanel();
+  modal=name;previousModal=from;bind='';syncGameStats();drawPanel();
 }
 function closeModal(){
   if(bind){bind='';drawPanel();return}
@@ -196,6 +239,15 @@ function drawPanel(){
   let l=labels(),body='',big=false,title=l[modal]||'';
   if(modal==='pause')body=`<nav class="menu">${mainButton('resume',l.resume)}${btn('guide',l.guide,'book')}${btn('prefs',l.prefs,'gear')}${state==='kronox'?(KSave()?btn('restoreK',T('Return to ALOG','Вернуться к ALOG'),'again'):''):btn('again',l.again,'again')}${btn('home',l.home,'home')}</nav>`;
   if(modal==='prefs')body=options();
+  if(modal==='stats-info'){
+    title=T('Gameplay statistics','Статистика игры');
+    body='<p>'+T('With your permission we count visits, referral category, sessions, active time, modes, screens reached, defeats, wins and next-day returns.',
+      'С вашего разрешения мы учитываем посещения, источник перехода, запуски, активное время, режимы, посещённые экраны, поражения, победы и возвраты на следующий день.')+
+      '</p><p>'+T('A random browser ID links visits for up to 60 days. Game reports are stored on Cloudflare for up to 60 days. They contain no names, IP addresses, links or save files.',
+      'Случайный ID браузера связывает визиты до 60 дней. Сводки хранятся в Cloudflare до 60 дней. В них нет имён, IP-адресов, ссылок и сохранений.')+
+      '</p><p>'+T('Both choices let you play. You can change your decision in Settings. Declining stops future reports and removes the ID.',
+      'Можно играть при любом выборе. Изменить его можно в настройках. При отказе отправка прекратится, а ID удалится.')+'</p>'+analyticsChoice();
+  }
   if(modal==='knew')body=kBriefing();
   if(modal==='arcade')body=arcadePanel();
   if(modal==='guide'){big=true;body=guide()}
@@ -210,6 +262,12 @@ function exitToMenu(){
   sound.leave();state='home';previousModal='';bind='';closeModal();redrawUI();
 }
 function action(a){
+  if(a==='stats-info')return showModal(a,modal);
+  if(a==='stats-yes'||a==='stats-no'){
+    globalThis.VesperPrivacy?.set(a==='stats-yes');
+    if(modal==='stats-info')closeModal();
+    redrawUI();return;
+  }
   if(!modal||state!=='kronox'&&state!=='play'){sound.start();sound.play('tap')}
   if(a==='en'||a==='ru'||['mute','help','calm','reset'].includes(a)){
     if(a==='reset')pref.keys={...defaults};
@@ -225,7 +283,7 @@ function action(a){
   if(a==='pause')showModal('pause');
   if(a==='knew'||a==='arcade')showModal(a);
   if(a==='restoreK')return kStart(1,KSave());
-  if(a==='training'){kStart(1);expedition.run.training=true;return}
+  if(a==='training')return kStart(1,null,true);
   if(/^level[123]$/.test(a))return kStart(+a.slice(-1));
   if(state==='kronox'&&!modal){
     if(/^km[123]$/.test(a))expedition.change(+a.slice(-1));
@@ -311,6 +369,7 @@ function frame(now){
       while(bank>=1/120&&state==='play'){step(1/120);bank-=1/120}
       if(state==='play'){drawWorld();hud()}
     }else if(state==='kronox'){kCycle(delta)}else{dust()}
+    syncGameStats();
   }
   if(modal==='guide'&&tab===1&&!pref.calm)document.querySelectorAll('canvas[data-machine]').forEach(el=>Armor.exhibit(el,Number(el.dataset.machine),now/1000));
   requestAnimationFrame(frame);

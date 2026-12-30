@@ -1,8 +1,8 @@
 # Vesper Relay · Kronox
 
-**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.8.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
+**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.9.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
 
-[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.8.0)
+[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.9.0)
 
 Choose **Play Kronox** and a difficulty to start the main expedition. Kenrae has linked his mind to a machine with three bodies. Cross the wetlands, track POL4 through the city, restart the foundry and face Isaak’s trials in five pyramids. Screen numbers identify locations on the map. The first route runs **1 → 129 → 130 → 2**.
 
@@ -21,6 +21,12 @@ Play with a keyboard. Move with the arrows, use **E** or **Enter** at consoles, 
 Some moves need KYO cartridges. The manual tracks the modules you have. Stand under an **ALOG 11** as Cyborg and press **E** to restore power and write the expedition’s single save. The browser, offline HTML and Mac app store progress locally and may have different saves.
 
 In Arcade use A/D or the arrows to move, Space to jump, J to attack, Shift to dash and E for the scout. The form order there is Cyborg, Tank, Dino. See the Arcade manual for remapping.
+
+## Browser statistics in 3.9.0
+
+Statistics are optional. Choose **Allow** on the title screen, or open **Settings → Gameplay statistics**. Declining or leaving the prompt unanswered lets you play without sending reports. A browser privacy signal (GPC or DNT) disables the collector. Offline HTML and the macOS app have no collector.
+
+With permission, the game uses a random local browser ID for up to 60 days. It sends the referral category, mode, active seconds, visited screen IDs, defeats, last screen and completion status to Cloudflare. The game database contains no names, IP addresses, raw URLs, key presses or save files. Reports are purged daily after 60 calendar days. Turn off statistics in Settings to stop future reports and clear the browser ID.
 
 ## Changes in 3.8.0
 

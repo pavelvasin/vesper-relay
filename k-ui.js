@@ -1,8 +1,9 @@
 'use strict';
 let expedition=null,kSignature='',kPanel=null;
-function kStart(level,save){
+function kStart(level,save,training=false){
   previousModal='';closeModal();clearKeys();
   expedition=new Kronox(level,save);kSignature='';kPanel=null;
+  if(training)expedition.run.training=true;
   state='kronox';redrawUI();KPaint.draw(expedition)
 }
 function kBriefing(){

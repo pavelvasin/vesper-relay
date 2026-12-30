@@ -13,6 +13,8 @@ def build(output):
     html=re.sub(r'\?v=[0-9.]+(?=")', '', (ROOT/"index.html").read_text())
     html=html.replace('<link rel="stylesheet" href="style.css">','<style>'+(ROOT/'style.css').read_text()+'</style>')
     html=re.sub(r'<meta property="og:[^>]+>\n?', '', html)
+    # Keep the optional network collector out of the Mac and offline bundles.
+    html=html.replace('<script src="telemetry.js"></script>','')
     def script(m):
         source=(ROOT/m[1]).read_text()
         return "<script>"+source.replace("</script",r"<\/script")+"</script>"
