@@ -5,10 +5,10 @@ const Armor=(()=>{
   const {PI,sin,cos,abs,min,max,hypot,atan2}=Math,tau=PI*2;
   const ice='#80ffff',fire='#ff762f',steel='#364752';
   const sheets=[
-    ['assets/rider.png',[[24,17,380,353],[450,5,803,409],[857,65,1219,377],[86,418,329,812],[516,419,715,814],[832,488,1254,763],[94,833,328,1245],[524,832,717,1254],[837,931,1226,1176]]],
-    ['assets/chassis.png',[[0,75,415,341],[433,166,816,323],[831,70,1254,369],[2,522,420,714],[499,417,742,833],[837,471,1254,789],[0,921,414,1148],[422,920,827,1144],[831,955,1254,1108]]],
-    ['assets/fauna.png',[[0,7,411,395],[413,67,826,365],[827,44,1254,343],[0,427,419,785],[417,424,818,789],[822,416,1254,798],[0,819,419,1218],[419,796,823,1210],[821,800,1254,1254]]],
-    ['assets/imperial.png',[[7,0,408,415],[438,0,792,413],[820,61,1254,301],[0,425,419,754],[419,418,831,779],[833,372,1254,791],[0,785,416,1254],[417,783,828,1239],[830,791,1254,1254]]]
+    ['rider',[[24,17,380,353],[450,5,803,409],[857,65,1219,377],[86,418,329,812],[516,419,715,814],[832,488,1254,763],[94,833,328,1245],[524,832,717,1254],[837,931,1226,1176]]],
+    ['chassis',[[0,75,415,341],[433,166,816,323],[831,70,1254,369],[2,522,420,714],[499,417,742,833],[837,471,1254,789],[0,921,414,1148],[422,920,827,1144],[831,955,1254,1108]]],
+    ['fauna',[[0,7,411,395],[413,67,826,365],[827,44,1254,343],[0,427,419,785],[417,424,818,789],[822,416,1254,798],[0,819,419,1218],[419,796,823,1210],[821,800,1254,1254]]],
+    ['imperial',[[7,0,408,415],[438,0,792,413],[820,61,1254,301],[0,425,419,754],[419,418,831,779],[833,372,1254,791],[0,785,416,1254],[417,783,828,1239],[830,791,1254,1254]]]
   ];
   const atlas=[],tints=new Map();
   // Contours are in hundredths of the source rectangle. Keep the sockets
@@ -35,25 +35,24 @@ const Armor=(()=>{
       x.closePath();x.clip();x.drawImage(tile,0,0);atlas[part]=bit
     }
   }
-  const ready=Promise.all(sheets.map(([src,rects],index)=>new Promise(resolve=>{
-    const image=new Image();
-    image.onload=()=>{
+  function prepare(count){
+    return Promise.all(sheets.slice(0,count).map(([name,rects],index)=>GameArt.load(name,image=>{
       for(const [j,[x,y,r,b]] of rects.entries()){
         const tile=document.createElement('canvas');tile.width=r-x;tile.height=b-y;
         tile.getContext('2d').drawImage(image,x,y,r-x,b-y,0,0,r-x,b-y);
         atlas[index*9+j]=tile;split(index*9+j,tile)
       }
-      resolve(true)
-    };
-    image.onerror=()=>resolve(false);image.src=src
-  })));
+    })))
+  }
   function plate(index,tint){
     const tile=atlas[index];if(!tile||!tint)return tile;
     const key=index+tint;
     if(!tints.has(key)){
       const copy=document.createElement('canvas');copy.width=tile.width;copy.height=tile.height;
       const x=copy.getContext('2d');x.drawImage(tile,0,0);x.globalCompositeOperation='source-atop';
-      x.fillStyle=tint;x.fillRect(0,0,copy.width,copy.height);tints.set(key,copy)
+      x.fillStyle=tint;x.fillRect(0,0,copy.width,copy.height);
+      if(tints.size>=48)tints.delete(tints.keys().next().value);
+      tints.set(key,copy)
     }
     return tints.get(key)
   }
@@ -460,5 +459,5 @@ const Armor=(()=>{
     const [x,y,k]=faces[id]||[.5,.47,1],s=size/(Math.max(tile.width,tile.height)*k);
     context.drawImage(tile,-x*tile.width*s,-y*tile.height*s,tile.width*s,tile.height*s)
   }
-  return {paint,exhibit,foe,contact,ready,portrait}
+  return {paint,exhibit,foe,contact,get ready(){return prepare(4)},get models(){return prepare(2)},portrait}
 })();

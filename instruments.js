@@ -2,29 +2,24 @@
 // Presentation only. These timings never advance the encounter clock or the game RNG.
 const Instruments=(()=>{
   const {sin,cos,PI,min,max,abs}=Math,tau=PI*2;
-  const sheet=new Image(),ids=[1,2,3,5,6,7,8,21,35,41,64,99];
+  const ids=[1,2,3,5,6,7,8,21,35,41,64,99];
   const colours=['#ff823e','#43f8dd','#ff633b','#3effeb','#5ecbff','#dc86ff',
     '#ffd160','#c0ff43','#ffac46','#4bdbff','#ff5caa','#ffdd59'];
   const tint=id=>colours[ids.indexOf(id)]||'#7df4ea';
   const images=new Map();
   const alog=new Image(),hive=new Image(),rig=new Image();
-  const load=(image,url)=>new Promise(resolve=>{
-    image.onload=()=>resolve(true);image.onerror=()=>resolve(false);image.src=url
-  });
-  const ready=Promise.all([load(alog,'assets/alog.png'),load(hive,'assets/hive.png'),load(rig,'assets/rig.png'),new Promise(resolve=>{
-    sheet.onerror=()=>resolve(false);
-    sheet.onload=()=>{
-      // The gutters are a little wider at the outer edges.
+  function modules(){
+    return GameArt.load('kyo',sheet=>{
       ids.forEach((id,i)=>{
         const x=[51,406,760,1116][i%4],y=[0,362,724][Math.floor(i/4)];
         const icon=document.createElement('canvas');icon.width=295;icon.height=360;
         icon.getContext('2d').drawImage(sheet,x,y,295,360,0,0,295,360);
         images.set(id,icon)
-      });
-      resolve(true)
-    };
-    sheet.src='assets/kyo.png'
-  })]).then(values=>values.every(Boolean));
+      })
+    })
+  }
+  const shared=()=>Promise.all([GameArt.load('alog',alog),GameArt.load('rig',rig),modules()]);
+  const nest=()=>GameArt.load('hive',hive);
   function poly(c,pts,fill,edge,width=1){
     c.beginPath();c.moveTo(pts[0],pts[1]);
     for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);
@@ -89,7 +84,7 @@ const Instruments=(()=>{
     floating(c,99,0,0,t,49,'');c.restore()
   }
   function showcase(){
-    ready.then(()=>document.querySelectorAll('canvas[data-kyo]').forEach(el=>{
+    modules().then(()=>document.querySelectorAll('canvas[data-kyo]').forEach(el=>{
       const c=el.getContext('2d'),id=+el.dataset.kyo;
       c.clearRect(0,0,el.width,el.height);icon(c,id,el.width/2,el.height/2,el.height*.96)
     }))
@@ -284,5 +279,7 @@ const Instruments=(()=>{
     const [u,v,a,b]=parts[name];h??=w*b/a;
     c.drawImage(rig,u,v,a,b,x-w*.5,y-h*.5,w,h)
   }
-  return {prop,ready,ids,tint,icon,showcase,floating,bubble,collection,reward,target,feedback,rail,station,brood}
+  return {get shared(){return shared()},get nest(){return nest()},
+    get ready(){return Promise.all([shared(),nest()]).then(groups=>groups.flat().every(Boolean))},
+    prop,ids,tint,icon,showcase,floating,bubble,collection,reward,target,feedback,rail,station,brood}
 })();

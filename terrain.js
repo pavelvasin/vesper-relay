@@ -5,13 +5,11 @@ const Terrain=(()=>{
   const {sin,cos,min,max,abs,PI,floor}=Math,tau=PI*2;
   const sheets={},halo=new Map();
   let revision=0;
-  const ready=Promise.all(Object.entries({banks:'assets/banks.png',decks:'assets/decks.png',
-    strata:'assets/strata.png',flora:'assets/flora.png',landmarks:'assets/landmarks.png'}).map(([name,path])=>new Promise(resolve=>{
-    const image=new Image();
-    image.onload=()=>{sheets[name]=image;revision++;resolve(true)};
-    image.onerror=()=>resolve(false);
-    image.src=path
-  })));
+  function prepare(){
+    const jobs=['banks','decks','strata','flora','landmarks'].map(name=>
+      GameArt.load(name,image=>{sheets[name]=image;revision++}));
+    return Promise.all([...GameArt.background(),...jobs])
+  }
   const foliage=[[22,0,387,414],[400,0,839,405],[845,0,1254,403],
     [0,415,416,826],[420,419,834,816],[836,406,1254,820],
     [0,838,406,1221],[410,860,846,1205],[858,835,1254,1220]];
@@ -343,16 +341,18 @@ const Terrain=(()=>{
     }
     c.restore()
   }
+  // Each strip is consumed synchronously. Rooms can reuse one scratch surface.
+  let reflection;
   function water(c,scene,t,source){
     const {a:s,e:tx,f:ty}=c.getTransform();
     for(const {x,y,w,h,deep} of scene.pools){
       if((x+w)*s+tx<0||x*s+tx>source.width)continue;
       const samples=deep?36:11,reflect=deep?192:88;
       // Snapshot only the narrow band above the pool. No CPU pixel readback.
-      if(!scene.canvas){
-        const el=scene.canvas=document.createElement('canvas');el.width=1344;el.height=192
+      if(!reflection){
+        const el=reflection=document.createElement('canvas');el.width=1344;el.height=192
       }
-      const layer=scene.canvas.getContext('2d'),u=min(1344,Math.ceil(w*1.6));
+      const layer=reflection.getContext('2d'),u=min(1344,Math.ceil(w*1.6));
       layer.clearRect(0,0,u,192);
       layer.drawImage(source,x*s+tx,(y-reflect)*s+ty,w*s,reflect*s,0,0,u,192);
       c.save();c.translate(x,y);
@@ -364,7 +364,7 @@ const Terrain=(()=>{
         const sway=sin(j*1.4+2.7*t)+.68*cos(j*.65-2.1*t);
         const wave=deep?d*9:1.6;
         const h1=h/samples;
-        c.drawImage(scene.canvas,0,192-(j+1)*192/samples,u,192/samples,
+        c.drawImage(reflection,0,192-(j+1)*192/samples,u,192/samples,
           sway*wave-(deep?16:3),d*h,w+(deep?32:6),h1+.3)
       }
       c.globalAlpha=1;
@@ -424,5 +424,5 @@ const Terrain=(()=>{
     if(!pref.calm){contact(c,scene,p,t);leaves(c,scene,t)}
     foliagePass(c,scene,p,t,true)
   }
-  return {ready,material,make,landscape,prop,plant,strip,shelf,ledge,behind,front,air,water,wall,haze,flare,get revision(){return revision}}
+  return {get ready(){return prepare()},material,make,landscape,prop,plant,strip,shelf,ledge,behind,front,air,water,wall,haze,flare,get revision(){return revision}}
 })();

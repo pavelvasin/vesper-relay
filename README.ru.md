@@ -1,8 +1,8 @@
 # Vesper Relay · Кронокс
 
-**[Играть на Кроноксе](https://pavelvasin.github.io/vesper-relay/?v=3.9.0)** · [Версия для Mac и офлайн-игра](https://github.com/pavelvasin/vesper-relay/releases/latest) · [English](README.md)
+**[Играть на Кроноксе](https://pavelvasin.github.io/vesper-relay/?v=3.10.0)** · [Версия для Mac и офлайн-игра](https://github.com/pavelvasin/vesper-relay/releases/latest) · [English](README.md)
 
-[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.9.0)
+[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.10.0)
 
 При первом запуске выбери **RU**, затем **Играть на Кроноксе** и сложность. Кенрай подключил своё сознание к машине с тремя телами. Пройди болота, выследи ПОЛ4 в городе, запусти завод и доберись до пяти пирамид Исаака. Номер экрана обозначает место на карте. Путь начинается с **1 → 129 → 130 → 2**.
 
@@ -21,6 +21,10 @@
 Для части приёмов нужны картриджи KYO. Собранные модули отмечаются в руководстве. Под станцией **ALOG 11** прими форму Киборга и нажми **E**, чтобы восстановить энергию и сохранить игру. У экспедиции один слот. Браузер, файл HTML и приложение Mac могут хранить разные сохранения.
 
 В аркаде A/D или стрелки отвечают за движение, пробел за прыжок, J за атаку, Shift за рывок, E за разведчика. Порядок форм там другой — Киборг, Танк, Дино.
+
+## Изменения в 3.10.0
+
+В главном меню из графики загружается только обложка. Остальные изображения загружаются при выборе кампании или открытии нужной страницы руководства. Если связь прервалась, загрузку можно повторить. При переключении в другое окно во время загрузки запуск отменяется. После выхода в меню игра освобождает большие холсты. Приложение Mac загружает графику из собственных ресурсов.
 
 ## Статистика в браузерной версии 3.9.0
 
@@ -124,7 +128,9 @@
 
 ## Сборка и проверка
 
-Открой `index.html` из репозитория или скачай автономный файл `Vesper-Relay.html`. Для сборки HTML нужен Python 3.10+, для приложения на Mac нужны Swift, WebKit и Xcode Command Line Tools. Результат появится в папке `dist`.
+GitHub Pages использует готовые файлы из `web/`. После изменений JavaScript или CSS выполните `npm ci`, `npm run build` и `npm run check` с Node 22+ и Python 3.10+. Сборка сохраняет общие имена скриптов. После изменений исходных PNG пересоберите изображения без потерь командой `python3 build.py --art --web`. Для неё нужен `cwebp`.
+
+Следующие команды упакуют готовую версию из `web/` в автономный HTML и приложение Mac в папке `dist`. Для приложения нужны Swift, WebKit и Xcode Command Line Tools.
 
 ```sh
 python3 build.py
@@ -155,6 +161,9 @@ node tests/switch.mjs
 node tests/loft.mjs
 node tests/finale.mjs
 node tests/djabame.mjs
+node tests/djabame.mjs --minified
+node tests/hooks.mjs
+node tests/collector.mjs --minified
 node tests/grom.mjs
 node tests/wings.mjs
 node tests/blinzx.mjs

@@ -4,9 +4,27 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-const ctx=vm.createContext({structuredClone,T:en=>en,read:(_,fallback)=>fallback,storeLocal:()=>true,
-  sound:{play(){},tone(){}},clamp:(n,a,b)=>Math.min(b,Math.max(a,n))});
-for(const file of ['route','kronox'])vm.runInContext(readFileSync(new URL('../'+file+'.js',import.meta.url),'utf8'),ctx);
+const ctx=vm.createContext({structuredClone});
+if(process.argv.includes('--minified')){
+  // Execute the exact classic script shipped to Pages and WKWebView. Keep
+  // the same input stream and reference hashes as the source replay below.
+  const noop=()=>{};
+  const node={style:{},getContext:()=>({}),setAttribute:noop,querySelectorAll:()=>[]};
+  Object.assign(ctx,{
+    Image:class{},devicePixelRatio:1,innerWidth:1440,innerHeight:900,
+    matchMedia:()=>({matches:false}),performance:{now:()=>0},
+    window:{addEventListener:noop},requestAnimationFrame:noop,
+    document:{getElementById:()=>node,querySelectorAll:()=>[],addEventListener:noop,
+      body:{classList:{toggle:noop}},documentElement:{}}
+  });
+  vm.runInContext(readFileSync(new URL('../web/game.min.js',import.meta.url),'utf8'),ctx,
+    {filename:'game.min.js',displayErrors:false});
+}else{
+  Object.assign(ctx,{T:en=>en,read:(_,fallback)=>fallback,storeLocal:()=>true,
+    sound:{play(){},tone(){}},clamp:(n,a,b)=>Math.min(b,Math.max(a,n))});
+  for(const file of ['route','kronox'])
+    vm.runInContext(readFileSync(new URL('../'+file+'.js',import.meta.url),'utf8'),ctx);
+}
 const [Game,X]=vm.runInContext('[Kronox,KX]',ctx);
 const hash=rows=>createHash('sha256').update(JSON.stringify(rows)).digest('hex');
 const checkpoints=new Map([

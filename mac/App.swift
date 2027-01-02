@@ -48,7 +48,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
             NSApp.activate(ignoringOtherApps:true)
         }
         guard let html = Bundle.main.url(forResource:"index",withExtension:"html") else {exit(1)}
-        view.loadFileURL(html,allowingReadAccessTo:html)
+        view.loadFileURL(html,allowingReadAccessTo:html.deletingLastPathComponent())
         if smoke {
             DispatchQueue.main.asyncAfter(deadline:.now()+30) {exit(7)}
         }

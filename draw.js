@@ -1,12 +1,19 @@
 'use strict';
 const canvas=$('scene'), ctx=canvas.getContext('2d',{alpha:true}),PI=Math.PI,TAU=PI*2;
 let c=ctx,dpr=1,unit=1,sceneCache=new Map(),cacheLevel=-1;
+let arcadeScene, dustAt=-Infinity;
 function resize(){
+  const play=state==='play';
+  const dormant=state==='kronox'||(!play&&pref.calm);
   dpr=Math.min(devicePixelRatio||1,3,Math.sqrt(11500000/(innerWidth*innerHeight)));
-  canvas.width=Math.round(innerWidth*dpr);canvas.height=Math.round(innerHeight*dpr);
+  const w=dormant?1:Math.round(innerWidth*dpr),h=dormant?1:Math.round(innerHeight*dpr);
   W=clamp(innerWidth/innerHeight*H,850,1980);
-  unit=Math.min(canvas.width/W,canvas.height/H);
-  sceneCache.clear();
+  const scale=clamp(unit,1,2);
+  unit=Math.min(w/W,h/H);
+  if(!play||scale!==clamp(unit,1,2))sceneCache.clear();
+  if(!play){arcadeScene=null;cacheLevel=-1;dustAt=-Infinity}
+  if(canvas.width!==w)canvas.width=w;
+  if(canvas.height!==h)canvas.height=h;
 }
 window.addEventListener('resize',resize);resize();
 function poly(col,...points){
@@ -68,10 +75,8 @@ function actor(p){
 // Atlas coordinates exclude the outer bleed. The pivots are in local rig space.
 const ArcadeArt=(()=>{
   const seals=new Image(),titans=new Image(),decks=new Image();
-  const load=(img,url)=>new Promise(resolve=>{
-    img.onload=()=>resolve(true);img.onerror=()=>resolve(false);img.src=url
-  });
-  const ready=Promise.all([load(decks,'assets/breakers.png'),load(seals,'assets/sluices.png'),load(titans,'assets/titans.png')]);
+  const shared=()=>Promise.all([GameArt.load('sluices',seals),GameArt.load('titans',titans)]);
+  const platforms=()=>GameArt.load('breakers',decks);
   const gates={ice:[8,338],metal:[397,689],bug:[730,1065],code:[1110,1428]};
   const atlas={
     crab:[0,10,421,361],moth:[419,12,850,373],ghost:[854,0,1254,413],
@@ -119,7 +124,9 @@ const ArcadeArt=(()=>{
     c.save();c.translate(x,y);c.scale(side*.345,.345);
     c.drawImage(banks.get(level),-516,u-s);c.restore()
   }
-  return {ready,gate,paint,deck,rim}
+  return {get shared(){return shared()},get platforms(){return platforms()},
+    get ready(){return Promise.all([shared(),platforms()]).then(groups=>groups.flat())},
+    gate,paint,deck,rim}
 })();
 function corona(x,y,r,color,alpha=1){
   c.save();c.translate(x,y);c.globalAlpha*=alpha;
@@ -168,7 +175,6 @@ function enemy(u){
 }
 
 // Cache the static, faceted cliff geometry at the current backing resolution.
-let arcadeScene;
 function platform(start,y,len,level){
   const rock=y===ground,step=740,scale=clamp(unit,1,2);
   if(!rock){ArcadeArt.deck(start,y,len,level);return}
@@ -455,13 +461,20 @@ function drawWorld(){
   if(!pref.calm&&g.p.inv>.82&&g.p.hp<maxHP())box('#ff49231e',0,0,W,H);
   c.restore();
 }
-function dust(){
+// Decorative menu particles are independent of both simulation clocks.
+const motes=(()=>{
+  const rand=rng(81922);
+  return Array.from({length:86},()=>[rand(),rand()*31,rand(),5+rand()*19,rand()*1.6+.4])
+})();
+function dust(now){
+  if(now-dustAt<1000/30-1)return;
+  dustAt=now;
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
-  if(pref.calm)return;
-  c.setTransform(dpr,0,0,dpr,0,0);const rand=rng(81922);
-  for(let j=0;j<86;j++){
-    let x=(rand()*innerWidth+t*rand()*31)%innerWidth,y=innerHeight-(rand()*innerHeight+t*(5+rand()*19))%innerHeight;
-    let r=rand()*1.6+.4;disc(j%4?'#ffbe7ca6':'#fff0ab9a',x,y,r,r*.67);if(j%6===0)glow(x,y,8,'#ff7020',.45);
+  c.setTransform(dpr,0,0,dpr,0,0);
+  const w=innerWidth,h=innerHeight;
+  for(let j=0;j<motes.length;j++){
+    const [a,dx,b,dy,r]=motes[j],x=(a*w+t*dx)%w,y=h-(b*h+t*dy)%h;
+    disc(j%4?'#ffbe7ca6':'#fff0ab9a',x,y,r,r*.67);if(j%6===0)glow(x,y,8,'#ff7020',.45);
   }
 }
 

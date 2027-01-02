@@ -40,7 +40,7 @@ const key=k=>`<kbd>${keyText(pref.keys[k]||k)}</kbd>`;
 const langs=()=>`<div class="langs">${['en','ru'].map(s=>btn(s,s.toUpperCase(),'','',s===pref.lang?'on':'')).join('')}</div>`;
 const labels=()=>({knew:T('Kronox','Кронокс'),arcade:T('Arcade campaign','Аркада'),guide:T('Field manual','Руководство'),prefs:T('Settings','Настройки'),keys:T('Key bindings','Клавиши'),restart:T('New game','Новая игра'),home:T('Main menu','Главное меню'),back:T('Back','Назад'),pause:T('Pause','Пауза'),resume:T('Resume','Продолжить'),again:T('Restart checkpoint','С контрольной точки'),close:T('Close','Закрыть')});
 let tab=0,bind='',previousModal='';
-let lastHud='',lastHint='',lastToast='',lastRoute='',lastForm=-1;
+let lastCharge=-1,lastHud='',lastHint='',lastToast='',lastRoute='',lastForm=-1;
 // Observe UI transitions without touching either simulation or the saved game.
 // Arcade checkpoints replace world, while a fresh expedition replaces expedition.
 let observedGame=null;
@@ -110,6 +110,8 @@ function redrawUI(){
   document.body.classList.toggle('titleScreen',home||state==='intro'||state==='end');
   const active=state==='kronox';
   $('art').hidden=play||active;$('k-stage').hidden=!active;$('tools').hidden=active;$('scene').hidden=active;
+  if(typeof resize==='function')resize();
+  if(!active)KPaint.release?.();
   if(active){kSignature='';kHUD()}
   $('hud').hidden=!play;
   put('tools',(play?square('guide',l.guide,'book'):langs())+
@@ -122,7 +124,7 @@ function redrawUI(){
     ${btn('arcade',l.arcade,'monitor','<span class="tag">'+(cont?T('SAVED','СОХР.'):'02')+'</span>')}
     ${btn('guide',l.guide,'book') }
     ${btn('prefs',l.prefs,'gear')}</nav></section>
-    <div class="foot"><i></i>${T('KRONOX   /   130 SCREENS','КРОНОКС   /   130 ЭКРАНОВ')} &nbsp; · &nbsp; V3.9</div>${analyticsCard()}`:
+    <div class="foot"><i></i>${T('KRONOX   /   130 SCREENS','КРОНОКС   /   130 ЭКРАНОВ')} &nbsp; · &nbsp; V3.10</div>${analyticsCard()}`:
     state==='intro'?chapter():state==='end'?finish():'');
   if(play){
     lastHud=lastHint=lastToast=lastRoute=null;lastForm=-1;
@@ -167,10 +169,14 @@ function how(){
 }
 function hud(){
   const p=world.p,g=world,r=g.run;
-  const sig=[p.hp,p.form,Math.floor(p.cool*22),maxHP()].join('/');
+  const sig=[p.hp,p.form,maxHP(),pref.lang].join('/');
   if(sig!==lastHud){
-    lastHud=sig;
-    put('status',formIcon(p.form)+`<div><small><span>${forms()[p.form].toUpperCase()}</span> ${p.hp}/${maxHP()}</small><div class="life">${Array.from({length:maxHP()},(_,i)=>'<i class="'+(i<p.hp?(p.hp<=2?'low':'live'):'')+'"></i>').join('')}</div><div class="charge"><i style="width:${100*(1-p.cool/(g.run.cores.length?.62:.84))}%"></i></div></div>`);
+    lastHud=sig;lastCharge=-1;
+    put('status',formIcon(p.form)+`<div><small><span>${forms()[p.form].toUpperCase()}</span> ${p.hp}/${maxHP()}</small><div class="life">${Array.from({length:maxHP()},(_,i)=>'<i class="'+(i<p.hp?(p.hp<=2?'low':'live'):'')+'"></i>').join('')}</div><div class="charge"><i id="arcade-charge"></i></div></div>`);
+  }
+  const charge=Math.round(100*clamp(1-p.cool/(r.cores.length?.62:.84),0,1));
+  if(charge!==lastCharge){
+    lastCharge=charge;$('arcade-charge').style.width=charge+'%';
   }
   if(lastForm!==p.form){
     lastForm=p.form;put('actions',forms().map((f,i)=>`<button class="${p.form===i?'on':''}" data-go="f${i}" title="${f}" aria-label="${f}">${i+1} ${formIcon(i)}</button>`).join(''));
@@ -226,6 +232,9 @@ function showModal(name,from='',page=0){
   modal=name;previousModal=from;bind='';syncGameStats();drawPanel();
 }
 function closeModal(){
+  if(modal==='loading'){
+    GameArt.listen(null);waiting=null;
+  }
   if(bind){bind='';drawPanel();return}
   if(previousModal){
     const back=previousModal;showModal(back,back==='prefs'||back==='guide'?((state==='play'||state==='kronox')?'pause':''):'');return;
@@ -235,9 +244,38 @@ function closeModal(){
   put('dialog','');clearKeys();
   if(state==='play'||state==='kronox')sound.start();
 }
+// Only a user-initiated launch waits for art. Until it is ready, simulation,
+// save writes and play statistics have not begun. Escape cancels that launch.
+let waiting=null;
+function waitForArt(mode,command){
+  if(GameArt.count(mode)===GameArt.total)return false;
+  const request=waiting={mode,command};
+  showModal('loading',modal);
+  const progress=()=>{
+    const meter=$('load-meter');
+    if(!meter)return;
+    meter.value=GameArt.count(mode);
+    $('load-n').textContent=meter.value+' / '+GameArt.total;
+  };
+  GameArt.listen(progress);progress();
+  GameArt.warm(mode).then(ok=>{
+    if(request!==waiting||modal!=='loading')return;
+    GameArt.listen(null);
+    if(!ok){request.failed=true;drawPanel();return}
+    previousModal='';closeModal();
+    action(command,true);
+  });
+  return true;
+}
 function drawPanel(){
   let l=labels(),body='',big=false,title=l[modal]||'';
   if(modal==='pause')body=`<nav class="menu">${mainButton('resume',l.resume)}${btn('guide',l.guide,'book')}${btn('prefs',l.prefs,'gear')}${state==='kronox'?(KSave()?btn('restoreK',T('Return to ALOG','Вернуться к ALOG'),'again'):''):btn('again',l.again,'again')}${btn('home',l.home,'home')}</nav>`;
+  if(modal==='loading'){
+    title=waiting.mode==='kronox'?l.knew:l.arcade;
+    body=waiting.failed?
+      '<p>'+T('Some artwork did not load. Check your connection and try again.','Не удалось загрузить графику. Проверь соединение и повтори попытку.')+'</p>'+mainButton('retry-art',T('Retry','Повторить')):
+      '<p class="row">'+T('Loading art','Загрузка графики')+'<span id="load-n"></span></p><progress id="load-meter" max="'+GameArt.total+'" value="0"></progress>';
+  }
   if(modal==='prefs')body=options();
   if(modal==='stats-info'){
     title=T('Gameplay statistics','Статистика игры');
@@ -255,20 +293,32 @@ function drawPanel(){
   if(modal==='restart')body=`<p>${T('Replace your campaign checkpoint and start on the coast?','Заменить сохранение кампании и начать с берега?')}</p>${mainButton('confirm',l.restart)}`;
   $('veil').hidden=$('dialog').hidden=false;
   put('dialog',`<section role="dialog" aria-modal="true" aria-label="${title}" class="panel ${big?'big':''}"><div class="row"><div><div class="eyebrow">Vesper Relay</div><h1>${title}</h1></div>${square('back',previousModal?l.back:l.close,previousModal?'prev':'close')}</div>${body}</section>`);
-  document.querySelectorAll('canvas[data-machine]').forEach(el=>Armor.exhibit(el,Number(el.dataset.machine)));
+  const models=document.querySelectorAll('canvas[data-machine]');
+  if(models.length)Armor.models.then(()=>models.forEach(el=>{
+    if(el.isConnected)Armor.exhibit(el,Number(el.dataset.machine));
+  }));
   if(modal==='guide'&&tab===2)Instruments.showcase();
 }
 function exitToMenu(){
   sound.leave();state='home';previousModal='';bind='';closeModal();redrawUI();
 }
-function action(a){
+function action(a,loaded=false){
+  if(a==='retry-art'){
+    const {command}=waiting;
+    closeModal();return action(command);
+  }
   if(a==='stats-info')return showModal(a,modal);
   if(a==='stats-yes'||a==='stats-no'){
     globalThis.VesperPrivacy?.set(a==='stats-yes');
     if(modal==='stats-info')closeModal();
     redrawUI();return;
   }
-  if(!modal||state!=='kronox'&&state!=='play'){sound.start();sound.play('tap')}
+  if(!loaded&&(!modal||state!=='kronox'&&state!=='play')){sound.start();sound.play('tap')}
+  if(typeof GameArt!=='undefined'&&!loaded){
+    if(a==='knew'||a==='arcade')GameArt.warm(a==='knew'?'kronox':'arcade');
+    if((/^level[123]$/.test(a)||a==='training'||a==='restoreK')&&waitForArt('kronox',a))return;
+    if((a==='deploy'||a==='continue')&&waitForArt('arcade',a))return;
+  }
   if(a==='en'||a==='ru'||['mute','help','calm','reset'].includes(a)){
     if(a==='reset')pref.keys={...defaults};
     else if(a.length===2)pref.lang=a;
@@ -357,7 +407,11 @@ window.addEventListener('pointerdown',e=>{
 });
 function releasePointer(e){const k=pointers.get(e.pointerId);if(k)trigger(k,false);pointers.delete(e.pointerId)}
 window.addEventListener('pointerup',releasePointer);window.addEventListener('pointercancel',releasePointer);
-function pauseIfNeeded(){if(!modal&&(state==='play'||state==='kronox'))showModal('pause');clearKeys()}
+function pauseIfNeeded(){
+  if(modal==='loading')closeModal();
+  if(!modal&&(state==='play'||state==='kronox'))showModal('pause');
+  clearKeys();
+}
 window.addEventListener('blur',pauseIfNeeded);document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseIfNeeded()});
 let last=performance.now(),bank=0;
 function frame(now){
@@ -368,7 +422,7 @@ function frame(now){
       bank+=delta;
       while(bank>=1/120&&state==='play'){step(1/120);bank-=1/120}
       if(state==='play'){drawWorld();hud()}
-    }else if(state==='kronox'){kCycle(delta)}else{dust()}
+    }else if(state==='kronox'){kCycle(delta)}else if(!pref.calm){dust(now)}
     syncGameStats();
   }
   if(modal==='guide'&&tab===1&&!pref.calm)document.querySelectorAll('canvas[data-machine]').forEach(el=>Armor.exhibit(el,Number(el.dataset.machine),now/1000));

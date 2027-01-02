@@ -1,7 +1,16 @@
 'use strict';
 // Cache room architecture independently of moving foliage, water and actors.
 const KPaint=(()=>{
-  let g,ctx,cache,cacheKey,scene;
+  let g,ctx,cache,scene,roomId,revision,cssWidth=0;
+  const canvas=$('expedition');
+  const invalidateSize=()=>{cssWidth=0};
+  window.addEventListener('resize',invalidateSize);
+  if(typeof ResizeObserver==='function')new ResizeObserver(invalidateSize).observe(canvas);
+  function release(){
+    if(!cache)return;
+    canvas.width=canvas.height=cache.width=cache.height=1;
+    g=ctx=cache=scene=roomId=revision=null;invalidateSize();
+  }
   const ink='#06141e',sea='#70f2e1',red='#ff793f',ivory='#fff2d7';
   const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
   function path(pts,fill,stroke,w=1){
@@ -840,17 +849,19 @@ const KPaint=(()=>{
   }
   function draw(game){
     g=game;
-    const canvas=$('expedition'),w=clamp(Math.round(canvas.clientWidth*(devicePixelRatio||1)),1100,3456);
+    if(!cssWidth)cssWidth=canvas.clientWidth;
+    const w=clamp(Math.round(cssWidth*(devicePixelRatio||1)),1100,3456);
     if(canvas.width!==w){canvas.width=w;canvas.height=Math.round(w*.5625)}
-    let key=[g.room.id,w,Terrain.revision,$('forest').naturalWidth,$('coast').naturalWidth,$('tower').naturalWidth].join('-');
-    if(cacheKey!==key){
-      cacheKey=key;scene=Terrain.make(g.room);
+    if(!cache||cache.width!==w||roomId!==g.room.id||revision!==Terrain.revision){
+      roomId=g.room.id;revision=Terrain.revision;scene=Terrain.make(g.room);
       if([20,21].includes(g.room.id)){
         const first=g.room.id===20;
         scene.pools=[{x:first?KX(120):0,y:KZ(14),w:KX(first?200:175),h:55,deep:true}]
       }
-      cache=document.createElement('canvas');cache.width=w;cache.height=canvas.height;
-      ctx=cache.getContext('2d');ctx.scale(w/1000,w/1000);background()
+      cache??=document.createElement('canvas');
+      if(cache.width!==w){cache.width=w;cache.height=canvas.height}
+      ctx=cache.getContext('2d');ctx.clearRect(0,0,w,canvas.height);
+      ctx.save();ctx.scale(w/1000,w/1000);background();ctx.restore()
     }
     ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(cache,0,0);ctx.scale(w/1000,w/1000);
     ctx.lineCap='round';ctx.lineJoin='round';
@@ -934,5 +945,5 @@ const KPaint=(()=>{
     if(g.targets.length)text('× '+g.targets.filter(t=>t.hp>0).length,956,97,15,red);
     else if(g.pack.length&&!r.unknown)text('× '+(g.pack.length+g.foes.length),956,97,15,red);
   }
-  return {draw}
+  return {draw,release}
 })();

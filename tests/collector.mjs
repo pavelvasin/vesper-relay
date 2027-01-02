@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs';
 import {webcrypto} from 'node:crypto';
 import {valid} from '../telemetry/worker.mjs';
 
-const code=readFileSync(new URL('../telemetry.js',import.meta.url),'utf8');
+const source=process.argv.includes('--minified')?'../web/telemetry.min.js':'../telemetry.js';
+const code=readFileSync(new URL(source,import.meta.url),'utf8');
 function page({origin='https://pavelvasin.github.io',search='',referrer='',navigator={},items=new Map()}={}){
   const sent=[],callbacks={};
   let now=0;

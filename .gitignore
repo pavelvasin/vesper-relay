@@ -20,3 +20,5 @@ game/
 .dev.vars*
 .env*
 telemetry/wrangler.jsonc
+
+node_modules/

@@ -1,8 +1,8 @@
 # Vesper Relay · Kronox
 
-**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.9.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
+**[Play Kronox](https://pavelvasin.github.io/vesper-relay/?v=3.10.0)** · [Download for macOS or offline play](https://github.com/pavelvasin/vesper-relay/releases/latest) · [По-русски](README.ru.md)
 
-[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.9.0)
+[![Vesper Relay](assets/title.png)](https://pavelvasin.github.io/vesper-relay/?v=3.10.0)
 
 Choose **Play Kronox** and a difficulty to start the main expedition. Kenrae has linked his mind to a machine with three bodies. Cross the wetlands, track POL4 through the city, restart the foundry and face Isaak’s trials in five pyramids. Screen numbers identify locations on the map. The first route runs **1 → 129 → 130 → 2**.
 
@@ -21,6 +21,10 @@ Play with a keyboard. Move with the arrows, use **E** or **Enter** at consoles, 
 Some moves need KYO cartridges. The manual tracks the modules you have. Stand under an **ALOG 11** as Cyborg and press **E** to restore power and write the expedition’s single save. The browser, offline HTML and Mac app store progress locally and may have different saves.
 
 In Arcade use A/D or the arrows to move, Space to jump, J to attack, Shift to dash and E for the scout. The form order there is Cyborg, Tank, Dino. See the Arcade manual for remapping.
+
+## Changes in 3.10.0
+
+The title screen now loads just the cover artwork. Choose a campaign to load its art, or open the manual to see individual sheets. If a download fails, select **Retry**. Leaving the window during loading cancels the launch. Returning to the menu releases the large game canvases. The Mac app loads images directly from its own resources.
 
 ## Browser statistics in 3.9.0
 
@@ -124,7 +128,9 @@ Room geometry, enemies, puzzles and animation were reconstructed. Positions, tim
 
 ## Build and test
 
-Open `index.html` from a checkout or download `Vesper-Relay.html`. The standalone file works without a network connection. Python 3.10+ builds the offline game. The Mac wrapper uses Swift and WebKit with the Xcode Command Line Tools.
+Pages serves the checked-in files under `web/`. After editing JavaScript or CSS, run `npm ci`, `npm run build` and `npm run check` with Node 22+ and Python 3.10+. The build keeps the classic script globals. After changing the original PNGs, regenerate the lossless images with `python3 build.py --art --web` using `cwebp`.
+
+The following commands package the checked-in runtime as a standalone offline file and a macOS app. The app requires Swift, WebKit and the Xcode Command Line Tools.
 
 ```sh
 python3 build.py
@@ -155,6 +161,9 @@ node tests/switch.mjs
 node tests/loft.mjs
 node tests/finale.mjs
 node tests/djabame.mjs
+node tests/djabame.mjs --minified
+node tests/hooks.mjs
+node tests/collector.mjs --minified
 node tests/grom.mjs
 node tests/wings.mjs
 node tests/blinzx.mjs
